@@ -17,7 +17,7 @@ struct Rocketry_Widget2EntryView: View {
         if let launch = entry.launch {
             VStack(alignment: .leading) {
                 Text(launch.mission).bold()
-                (Text("in ") + Text(launch.net, style: .relative))
+                Text("in \(Text(launch.net, style: .relative))")
             }
             .padding()
             .foregroundColor(.white)
