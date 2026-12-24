@@ -15,7 +15,7 @@ struct CloudsView: View {
 
     var body: some View {
         TimelineView(.animation) { timeline in
-            Canvas { context, _ in
+            Canvas { context, size in
                 cloudGroup.update(date: timeline.date)
                 context.opacity = cloudGroup.opacity
 
@@ -32,8 +32,11 @@ struct CloudsView: View {
                     return resolved
                 }
 
+                // The clouds are laid out for a phone; spread them over wider screens.
+                let spread = max(1, size.width / 450)
+
                 for cloud in cloudGroup.clouds {
-                    context.translateBy(x: cloud.position.x, y: cloud.position.y)
+                    context.translateBy(x: cloud.position.x * spread, y: cloud.position.y)
                     context.scaleBy(x: cloud.scale, y: cloud.scale)
                     context.draw(resolvedImages[cloud.imageNumber], at: .zero, anchor: .topLeading)
                     context.transform = .identity

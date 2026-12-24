@@ -23,6 +23,7 @@ struct LaunchRow: View {
                 Text(launch.mission.removingParenthesizedText())
                     .font(.system(size: 18, weight: .semibold))
                     .shadow(color: .black.opacity(0.7), radius: 2)
+                    .minimumScaleFactor(0.8)
                 Spacer()
                 if viewingPreferences.isGoodToWatch(launch.weather) {
                     Image(systemName: "eye.fill")
@@ -39,6 +40,7 @@ struct LaunchRow: View {
             .font(.system(size: 14, weight: .medium))
             .opacity(shouldUseOverlayBlendMode ? 0.8 : 1)
         }
+        .lineLimit(1)
         .padding()
         .frame(height: 120)
         .background(WeatherAnimationView(launch: launch, isCompact: true))

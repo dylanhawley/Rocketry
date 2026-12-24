@@ -37,7 +37,7 @@ struct AcknowledgementsView: View {
                         Link("Other Data Sources", destination: attribution.legalPageURL)
                     }
                 }
-                Link("Launch Library 2", destination: URL(string: "https://thespacedevs.com/")!)
+                Link("Launch Library 2", destination: URL(string: "https://ll.thespacedevs.com/docs/")!)
                 Link("The Space Devs", destination: URL(string: "https://thespacedevs.com/")!)
                 Text("We gather space flight data from Launch Library 2, an open-source initiative maintained by The Space Devs")
             }

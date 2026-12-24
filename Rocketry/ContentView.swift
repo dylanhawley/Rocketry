@@ -31,6 +31,7 @@ struct ContentView: View {
             )
             .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search Launches")
             .navigationTitle("Launches")
+            .navigationBarTitleDisplayMode(.large)
             .refreshable { await refresh(minimumInterval: 60) }
             .preferredColorScheme(.dark)
             .scrollIndicators(.never)
@@ -49,7 +50,7 @@ struct ContentView: View {
                             Label("Settings", systemImage: "gear")
                         }
                     } label: {
-                        Label("Options", systemImage: "ellipsis.circle")
+                        Label("Options", systemImage: "ellipsis")
                     }
                     .foregroundStyle(Color.white)
                 }

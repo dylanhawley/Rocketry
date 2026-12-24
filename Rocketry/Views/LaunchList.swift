@@ -55,7 +55,12 @@ struct LaunchList: View {
                     ForEach(pastLaunches) { row(for: $0) }
                 }
             }
-            if !isEmpty { AttributionView() }
+            if !isEmpty {
+                AttributionView()
+                    .frame(maxWidth: .infinity)
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+            }
         }
         .overlay {
             if isEmpty { emptyState }
@@ -63,7 +68,8 @@ struct LaunchList: View {
         .navigationDestination(for: Launch.self) { launch in
             LaunchDetailView(launch: launch)
                 .navigationTransition(.zoom(sourceID: launch.id, in: namespace))
-                .toolbarVisibility(.hidden, for: .navigationBar)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         }
         .listStyle(.plain)
         .listRowSpacing(-6)

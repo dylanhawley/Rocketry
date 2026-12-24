@@ -33,7 +33,7 @@ struct ConditionsView: View {
                 .foregroundStyle(.secondary)
                 .fontWeight(.semibold)
                 .labelStyle(CustomLabel(spacing: 4))
-                Text("\(Int(weather.cloudCover * 100))%")
+                Text("\(Int((weather.cloudCover * 100).rounded()))%")
                     .font(.title)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -46,7 +46,7 @@ struct ConditionsView: View {
                 .foregroundStyle(.secondary)
                 .fontWeight(.semibold)
                 .labelStyle(CustomLabel(spacing: 4))
-                Text("\(Int(weather.precipitationChance * 100))%")
+                Text("\(Int((weather.precipitationChance * 100).rounded()))%")
                     .font(.title)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
