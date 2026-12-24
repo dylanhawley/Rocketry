@@ -32,6 +32,7 @@ struct ContentView: View {
             .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search Launches")
             .navigationTitle("Launches")
             .navigationBarTitleDisplayMode(.large)
+            .background(LargeTitleExpander())
             .refreshable { await refresh(minimumInterval: 60) }
             .preferredColorScheme(.dark)
             .scrollIndicators(.never)
@@ -93,6 +94,22 @@ struct ContentView: View {
         }
         WidgetCenter.shared.reloadAllTimelines()
     }
+}
+
+/// Shows the large title from the start.
+///
+/// With an always visible search field, the navigation bar first appears with its title collapsed,
+/// and the list jumps when the title expands later, such as after closing a launch.
+private struct LargeTitleExpander: UIViewControllerRepresentable {
+    final class Controller: UIViewController {
+        override func viewIsAppearing(_ animated: Bool) {
+            super.viewIsAppearing(animated)
+            navigationController?.navigationBar.sizeToFit()
+        }
+    }
+
+    func makeUIViewController(context: Context) -> Controller { Controller() }
+    func updateUIViewController(_ controller: Controller, context: Context) {}
 }
 
 #Preview {

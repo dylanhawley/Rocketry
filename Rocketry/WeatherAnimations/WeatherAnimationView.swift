@@ -28,7 +28,9 @@ struct WeatherAnimationView: View {
             }
             if solarDay.isNight { StarsView() }
             if let weather {
-                let tint = solarDay.color(
+                // Around dawn and dusk the forecast can call it night a little longer than the sun does.
+                let isDarkOvercast = weather.isOvercast && !weather.isDaylight
+                let tint = isDarkOvercast ? Color.darkCloudStart : solarDay.color(
                     night: .darkCloudStart, sunrise: .sunriseCloudStart, day: .lightCloudStart, sunset: .sunsetCloudStart)
                 CloudsView(thickness: weather.cloudThickness, topTint: tint, bottomTint: tint)
                     .id(weather.cloudThickness)
