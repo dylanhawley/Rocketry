@@ -81,6 +81,8 @@
 		C0DE0000000000000000000B /* ReminderButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE0000000000000000000A /* ReminderButton.swift */; };
 		C0DE0000000000000000000D /* LaunchReminders.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE0000000000000000000C /* LaunchReminders.swift */; };
 		C0DE0000000000000000000F /* RocketryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE0000000000000000000E /* RocketryTests.swift */; };
+		C0DE00000000000000000102 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000101 /* PrivacyInfo.xcprivacy */; };
+		C0DE00000000000000000104 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000103 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -177,6 +179,8 @@
 		C0DE0000000000000000000C /* LaunchReminders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchReminders.swift; sourceTree = "<group>"; };
 		C0DE0000000000000000000E /* RocketryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RocketryTests.swift; sourceTree = "<group>"; };
 		C0DE00000000000000000010 /* RocketryTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RocketryTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C0DE00000000000000000101 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		C0DE00000000000000000103 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -294,6 +298,7 @@
 			children = (
 				A9B0E8D82CF2D80D000E3885 /* WeatherAnimations */,
 				A9F1E2AB2CA6AAFA0048BC1A /* Rocketry.entitlements */,
+				C0DE00000000000000000101 /* PrivacyInfo.xcprivacy */,
 				FC7EA8AA2ADE19990072BB8F /* RocketryApp.swift */,
 				C0DE0000000000000000000C /* LaunchReminders.swift */,
 				FC12E7AE2AF8A5B80069C6E2 /* Models */,
@@ -336,6 +341,7 @@
 				FC7EA8C92ADE23640072BB8F /* AppIntent.swift */,
 				FC7EA8CB2ADE23670072BB8F /* Assets.xcassets */,
 				FC7EA8CD2ADE23670072BB8F /* Info.plist */,
+				C0DE00000000000000000103 /* PrivacyInfo.xcprivacy */,
 			);
 			path = "Rocketry Widget";
 			sourceTree = "<group>";
@@ -456,6 +462,7 @@
 			files = (
 				FC7EA8B22ADE199C0072BB8F /* Preview Assets.xcassets in Resources */,
 				FC7EA8AF2ADE199C0072BB8F /* Assets.xcassets in Resources */,
+				C0DE00000000000000000102 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -464,6 +471,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				FC7EA8CC2ADE23670072BB8F /* Assets.xcassets in Resources */,
+				C0DE00000000000000000104 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -710,6 +718,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Rocketry;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -746,6 +755,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Rocketry;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
