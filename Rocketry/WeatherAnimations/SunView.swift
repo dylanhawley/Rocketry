@@ -17,12 +17,12 @@ struct SunView: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack {
-                Image("halo")
+                Image(decorative: "halo")
                     .blur(radius: 3)
                     .scaleEffect(haloScale)
                     .opacity((-9)*sin(progress * .pi)*sin(progress * .pi) + 18*sin(progress * .pi) - 8)
 
-                Image("sun")
+                Image(decorative: "sun")
                     .blur(radius: 2)
                     .rotationEffect(.degrees(sunRotation))
                     .opacity((-9)*sin(progress * .pi)*sin(progress * .pi) + 18*sin(progress * .pi) - 8)

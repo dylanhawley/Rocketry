@@ -23,7 +23,7 @@ struct WeatherAnimationView: View {
             SkyView(solarDay: solarDay, isCompact: isCompact)
             if let weather, weather.isOvercast {
                 weather.overcastColor
-            } else {
+            } else if solarDay.isSunUp {
                 SunView(progress: solarDay.time)
             }
             if solarDay.isNight { StarsView() }

@@ -219,6 +219,15 @@ final class SolarDayTests: XCTestCase {
         XCTAssertFalse(noon.isNight)
         let night = solarDay("2026-12-24T07:00:00Z", latitude: 28.56, longitude: -80.58, timeZone: "America/New_York")
         XCTAssertTrue(night.isNight)
+        XCTAssertTrue(noon.isSunUp)
+        XCTAssertFalse(night.isSunUp)
+    }
+
+    func testSunIsDownAtDuskButItIsNotYetNight() {
+        let dusk = solarDay("2026-12-25T01:48:00Z", latitude: 34.63, longitude: -120.61, timeZone: "America/Los_Angeles")
+        assertAscending(dusk)
+        XCTAssertFalse(dusk.isSunUp)
+        XCTAssertFalse(dusk.isNight)
     }
 
     /// Andøya in Norway has no sunrise in December and no sunset in June.

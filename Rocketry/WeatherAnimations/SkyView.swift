@@ -20,6 +20,7 @@ struct SolarDay {
     let dusk: Double
 
     var isNight: Bool { time < dawn || time > dusk }
+    var isSunUp: Bool { time >= sunrise && time <= sunset }
 
     init(date: Date, coordinate: CLLocationCoordinate2D, timeZone: TimeZone) {
         var calendar = Calendar(identifier: .gregorian)
