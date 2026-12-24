@@ -79,72 +79,63 @@ enum MissionStatus: String, Codable {
     case tbd = "TBD"
     case tbc = "TBC"
     case go = "Go"
-    case success = "Success"
+    case hold = "Hold"
     case inFlight = "In Flight"
+    case deployed = "Deployed"
+    case success = "Success"
+    case partialFailure = "Partial Failure"
+    case failure = "Failure"
 
     /// Provides a human-readable abbreviation of the status.
-    var abbrev: String {
-        switch self {
-        case .tbd: return "TBD"
-        case .tbc: return "TBC"
-        case .go: return "Go"
-        case .success: return "Success"
-        case .inFlight: return "In Flight"
-        }
-    }
-    
+    var abbrev: String { rawValue }
+
     /// Provides a human-readable description of the status.
     var description: String {
         switch self {
         case .tbd: return "To Be Determined"
         case .tbc: return "To Be Confirmed"
         case .go: return "Go for Launch"
-        case .success: return "Launch Successful"
+        case .hold: return "On Hold"
         case .inFlight: return "Launch In Flight"
+        case .deployed: return "Payload Deployed"
+        case .success: return "Launch Successful"
+        case .partialFailure: return "Partial Failure"
+        case .failure: return "Launch Failure"
         }
     }
-    
+
     var displayColor: Color {
         switch self {
-        case .tbd: return .yellow
-        case .tbc: return .yellow
-        case .go: return .green
-        case .success: return .green
+        case .tbd, .tbc: return .yellow
+        case .hold, .partialFailure: return .orange
+        case .go, .deployed, .success: return .green
         case .inFlight: return .blue
+        case .failure: return .red
         }
     }
-    
+
     var iconName: String {
         switch self {
-        case .tbd: return "questionmark.circle"
-        case .tbc: return "questionmark.circle"
+        case .tbd, .tbc: return "questionmark.circle"
         case .go: return "go.circle"
-        case .success: return "checkmark.circle"
+        case .hold: return "pause.circle"
         case .inFlight: return "arrow.trianglehead.counterclockwise"
+        case .deployed, .success: return "checkmark.circle"
+        case .partialFailure: return "exclamationmark.triangle"
+        case .failure: return "xmark.circle"
         }
     }
 }
 
-/// Represents the precision of a launch's net (No Earlier Than) time.
-enum NetPrecision: String, Codable {
-    case minute = "MIN"
-    case second = "SEC"
-    case hour = "HR"
-    case day = "DAY"
-    case month = "M"
+extension Launch {
+    var schedule: LaunchSchedule {
+        LaunchSchedule(net: net, precision: net_precision)
+    }
 
-    /// Provides a human-readable description of the precision.
-    var description: String {
-        switch self {
-        case .minute: return "Minute"
-        case .second: return "Second"
-        case .hour: return "Hour"
-        case .day: return "Day"
-        case .month: return "Month"
-        }
+    var timeZone: TimeZone {
+        TimeZone(identifier: timezone_name) ?? .current
     }
 }
-
 
 /// A convenience for accessing a launch in an array by its identifier.
 extension Array where Element: Launch {
@@ -162,7 +153,7 @@ extension Launch: CustomStringConvertible {
 }
 
 extension Launch {
-    /// A filter that checks for text in the launch's location name.
+    /// A filter that checks for text in the launch's mission, vehicle, provider and details.
     static func predicate(
         searchText: String,
         onlyFutureLaunches: Bool = false,
@@ -171,17 +162,18 @@ extension Launch {
         startDate: Date? = nil,
         endDate: Date? = nil
     ) -> Predicate<Launch> {
-        let currentDate = Date()
-        
+        let now = Date()
+        let earliest = max(startDate ?? .distantPast, onlyFutureLaunches ? now : .distantPast)
+        let latest = min(endDate ?? .distantFuture, onlyPastLaunches ? now : .distantFuture)
+
         return #Predicate<Launch> { launch in
-            (searchText.isEmpty || launch.vehicle.localizedStandardContains(searchText) ||
-             launch.details.localizedStandardContains(searchText) ||
-             launch.mission.localizedStandardContains(searchText)) &&
-            (!onlyFutureLaunches || launch.net > currentDate) &&
-            (!onlyPastLaunches || launch.net < currentDate) &&
+            (searchText.isEmpty ||
+             launch.mission.localizedStandardContains(searchText) ||
+             launch.vehicle.localizedStandardContains(searchText) ||
+             launch.launch_service_provider.localizedStandardContains(searchText) ||
+             launch.details.localizedStandardContains(searchText)) &&
             (!onlyUSLaunches || launch.country_code == "USA") &&
-            (startDate == nil || launch.net >= startDate!) &&
-            (endDate == nil || launch.net <= endDate!)
+            launch.net > earliest && launch.net <= latest
         }
     }
 }

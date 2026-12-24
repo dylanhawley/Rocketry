@@ -9,47 +9,58 @@ import SwiftUI
 import SwiftData
 
 struct LaunchList: View {
-    @Environment(\.modelContext) private var modelContext
     @Query private var futureLaunches: [Launch]
     @Query private var pastLaunches: [Launch]
     @Namespace private var namespace
 
-    init(searchText: String = String()) {
-        _futureLaunches = Query(filter: Launch.predicate(searchText: searchText, onlyFutureLaunches: true), sort: \Launch.net, order: .forward)
-        _pastLaunches = Query(filter: Launch.predicate(searchText: searchText, onlyPastLaunches: true, startDate: Calendar.current.date(byAdding: .day, value: -7, to: Date()), endDate: Date()), sort: \Launch.net, order: .reverse)
+    private let searchText: String
+    private let onlyUSLaunches: Bool
+    private let isRefreshing: Bool
+    private let refreshError: String?
+
+    init(
+        searchText: String = String(),
+        onlyUSLaunches: Bool = true,
+        isRefreshing: Bool = false,
+        refreshError: String? = nil
+    ) {
+        self.searchText = searchText
+        self.onlyUSLaunches = onlyUSLaunches
+        self.isRefreshing = isRefreshing
+        self.refreshError = refreshError
+
+        let oldest = Calendar.current.date(byAdding: .day, value: -LaunchResultCollection.historyDays, to: Date())
+        _futureLaunches = Query(
+            filter: Launch.predicate(searchText: searchText, onlyFutureLaunches: true, onlyUSLaunches: onlyUSLaunches),
+            sort: \Launch.net, order: .forward)
+        _pastLaunches = Query(
+            filter: Launch.predicate(searchText: searchText, onlyPastLaunches: true, onlyUSLaunches: onlyUSLaunches, startDate: oldest),
+            sort: \Launch.net, order: .reverse)
     }
+
+    private var isEmpty: Bool { futureLaunches.isEmpty && pastLaunches.isEmpty }
 
     var body: some View {
         List {
-            ForEach(futureLaunches) { launch in
-                LaunchRow(launch: launch)
+            if let refreshError, !isEmpty {
+                Label("Showing saved launches. \(refreshError)", systemImage: "exclamationmark.triangle")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
-                    .matchedTransitionSource(id: launch.id, in: namespace, configuration: { source in source
-                        .clipShape(RoundedRectangle(cornerRadius: 15))
-                    })
-                    .overlay(
-                        NavigationLink("", value: launch).opacity(0)
-                    )
             }
+            ForEach(futureLaunches) { row(for: $0) }
             if !pastLaunches.isEmpty {
                 Section("Past Launches") {
-                    ForEach(pastLaunches) { launch in
-                        LaunchRow(launch: launch)
-                            .listRowSeparator(.hidden)
-                            .listRowBackground(Color.clear)
-                            .matchedTransitionSource(id: launch.id, in: namespace, configuration: { source in source
-                                .clipShape(RoundedRectangle(cornerRadius: 15))
-                            })
-                            .overlay(
-                                NavigationLink("", value: launch).opacity(0)
-                            )
-                    }
+                    ForEach(pastLaunches) { row(for: $0) }
                 }
             }
-            AttributionView()
+            if !isEmpty { AttributionView() }
         }
-        .navigationDestination(for: Launch.self) {launch in
+        .overlay {
+            if isEmpty { emptyState }
+        }
+        .navigationDestination(for: Launch.self) { launch in
             LaunchDetailView(launch: launch)
                 .navigationTransition(.zoom(sourceID: launch.id, in: namespace))
                 .toolbarVisibility(.hidden, for: .navigationBar)
@@ -58,7 +69,36 @@ struct LaunchList: View {
         .listRowSpacing(-6)
         .animation(.default, value: futureLaunches)
         .animation(.default, value: pastLaunches)
-   }
+    }
+
+    private func row(for launch: Launch) -> some View {
+        LaunchRow(launch: launch)
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+            .matchedTransitionSource(id: launch.id, in: namespace) { source in
+                source.clipShape(RoundedRectangle(cornerRadius: 15))
+            }
+            .overlay(
+                NavigationLink("", value: launch).opacity(0)
+            )
+    }
+
+    @ViewBuilder
+    private var emptyState: some View {
+        if !searchText.isEmpty {
+            ContentUnavailableView.search(text: searchText)
+        } else if isRefreshing {
+            ProgressView("Loading Launches")
+        } else if let refreshError {
+            ContentUnavailableView {
+                Label("Couldn't Load Launches", systemImage: "wifi.exclamationmark")
+            } description: {
+                Text("\(refreshError)\nPull down to try again.")
+            }
+        } else {
+            ContentUnavailableView("No Launches", image: "rocket", description: Text("Pull down to refresh."))
+        }
+    }
 }
 
 #if DEBUG

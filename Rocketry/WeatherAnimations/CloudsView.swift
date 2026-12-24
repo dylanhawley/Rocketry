@@ -8,7 +8,8 @@
 import SwiftUI
 
 struct CloudsView: View {
-    var cloudGroup: CloudGroup
+    /// Kept in state so that the clouds hold their place when the view updates.
+    @State private var cloudGroup: CloudGroup
     let topTint: Color
     let bottomTint: Color
 
@@ -43,7 +44,7 @@ struct CloudsView: View {
     }
 
     init(thickness: Cloud.Thickness, topTint: Color, bottomTint: Color) {
-        cloudGroup = CloudGroup(thickness: thickness)
+        _cloudGroup = State(initialValue: CloudGroup(thickness: thickness))
         self.topTint = topTint
         self.bottomTint = bottomTint
     }

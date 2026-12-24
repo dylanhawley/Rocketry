@@ -6,11 +6,9 @@
 //
 
 import SwiftUI
-import Solar
 
 struct LaunchDetailView: View {
     let launch: Launch
-    @Environment(\.dismiss) private var dismiss
     @State private var detailedLaunch: LaunchDetailed? = nil
     @AppStorage("usePadTimeZone") private var usePadTimeZone: Bool = false
     
@@ -24,21 +22,26 @@ struct LaunchDetailView: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                          .shadow(color: .black.opacity(0.2), radius: 2)
-                    FormattedDateView(date: launch.net, timeZone: usePadTimeZone
-                      ? TimeZone(identifier: launch.timezone_name) ?? .current
-                      : .current)
+                    FormattedDateView(schedule: launch.schedule, timeZone: usePadTimeZone ? launch.timeZone : .current)
                      .shadow(color: .black.opacity(0.2), radius: 2)
+                    if launch.net > .now {
+                        HStack {
+                            if launch.schedule.hasTime {
+                                Text("In \(Text(launch.net, style: .relative))")
+                                    .monospacedDigit()
+                                    .shadow(color: .black.opacity(0.2), radius: 2)
+                            }
+                            Spacer()
+                            ReminderButton(launch: launch)
+                        }
+                    }
                 }
                 
                 // Launch details
                 VStack(alignment: .leading) {
                     MissionDetailsView(launch: launch)
-                    if let detailedLaunch = detailedLaunch {
-                        let vidURLs = detailedLaunch.vidURLs
-                        if !vidURLs.isEmpty {
-                            let highestPriorityVideo = vidURLs.max(by: { $0.priority < $1.priority })
-                            LivestreamView(source: highestPriorityVideo!)
-                        }
+                    if let video = detailedLaunch?.featuredVideo {
+                        LivestreamView(source: video)
                     }
                     PadMapView(location: launch.location, visibility: launch.weather?.visibility)
                     launch.weather.map { ConditionsView(weather: $0) }
@@ -56,19 +59,12 @@ struct LaunchDetailView: View {
             WeatherAnimationView(launch: launch)
             .ignoresSafeArea()
         )
-        .onAppear {
-            Task { await fetchVideoURL() }
-        }
+        .task { await fetchVideoURL() }
     }
 
     private func fetchVideoURL() async {
         do {
-            let source = URL(string: launch.url)!
-            let (data, _) = try await URLSession.shared.data(from: source)
-            let decoded = try JSONDecoder().decode(LaunchDetailed.self, from: data)
-            await MainActor.run {
-                self.detailedLaunch = decoded
-            }
+            detailedLaunch = try await LaunchDetailed.fetch(code: launch.code)
         } catch {
             print("Failed to fetch or decode detailed launch data: \(error)")
         }

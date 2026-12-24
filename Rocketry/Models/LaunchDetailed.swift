@@ -7,57 +7,30 @@
 
 import Foundation
 
+/// The parts of a single launch's response that the list response leaves out.
 struct LaunchDetailed: Decodable {
-//    let updates: [Update]
-//    let rocket: Rocket
-    let vidURLs: [VidURL]
-//    let timeline: TimelineItem
-    
-    struct Update: Decodable {
-        let profile_image: String
-        let comment: String
-        let info_url: String
-        let created_by: String
-        let created_on: Date
+    let vid_urls: [VidURL]
+
+    /// The video to feature, if there is one with a usable link.
+    var featuredVideo: VidURL? {
+        vid_urls
+            .filter { URL(string: $0.url) != nil }
+            .max { ($0.priority ?? 0) < ($1.priority ?? 0) }
     }
-    
-    struct Rocket: Decodable {
-        let launcher_stage: LauncherStage
-        
-        struct LauncherStage: Decodable {
-            let landing: Landing
-            
-            struct Landing: Decodable {
-                let attempt: Bool
-                let success: Bool
-                let location: Location
-                
-                struct Location: Decodable {
-                    let name: String
-                    let abbrev: String
-                    let description: String
-                }
-            }
-        }
-    }
-    
+
     struct VidURL: Decodable {
-        let priority: Int
-        let publisher: String
-        let title: String
-        let description: String
-        let feature_image: String
+        let priority: Int?
+        let title: String?
+        let feature_image: String?
         let url: String
     }
-    
-    struct TimelineItem: Decodable {
-        let type: TypeItem
-        let relative_time: String
-        
-        struct TypeItem: Decodable {
-            let id: Int
-            let abbrev: String
-            let description: String
+
+    static func fetch(code: String) async throws -> LaunchDetailed {
+        let url = LaunchResultCollection.baseURL.appending(path: "\(code)/", directoryHint: .isDirectory)
+        let (data, response) = try await URLSession.shared.data(from: url)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else {
+            throw DownloadError.invalidResponse
         }
+        return try JSONDecoder().decode(LaunchDetailed.self, from: data)
     }
 }

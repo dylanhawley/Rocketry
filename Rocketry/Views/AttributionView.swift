@@ -24,8 +24,8 @@ struct AttributionView: View {
                     ProgressView()
                 }
                 
-                Text("Forecast data provided by ") + Text("[\(attribution.serviceName)](\(attribution.legalPageURL))")
-                    .underline()
+                let source = Text("[\(attribution.serviceName)](\(attribution.legalPageURL))").underline()
+                Text("Forecast data provided by \(source)")
                 HStack {
                     Spacer()
                     Text("The data has been modified for visual effects")

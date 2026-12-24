@@ -18,61 +18,138 @@ extension Launch {
             status: result.status.abbrev,
             last_updated: result.last_updated,
             net: result.net,
-            window_start: result.window_start,
-            window_end: result.window_end,
-            net_precision: result.net_precision.abbrev,
+            window_start: result.window_start ?? result.net,
+            window_end: result.window_end ?? result.net,
+            net_precision: result.net_precision?.abbrev ?? "",
             launch_service_provider: result.launch_service_provider.name,
             vehicle: result.rocket.configuration.name,
-            mission: result.mission.name,
-            details: result.mission.description,
-            orbit: result.mission.orbit.abbrev,
+            mission: result.missionName,
+            details: result.mission?.description ?? "Mission details have not been announced.",
+            orbit: result.mission?.orbit?.abbrev ?? "TBD",
             pad: result.pad.name,
             pad_locality: result.pad.location.name,
-            pad_details: result.pad.location.description,
-            country_code: result.pad.country_code,
-            longitude: Double(result.pad.longitude) ?? 0,
-            latitude: Double(result.pad.latitude) ?? 0,
+            pad_details: result.pad.location.description ?? "",
+            country_code: result.pad.country?.alpha_3_code ?? "",
+            longitude: result.pad.longitude,
+            latitude: result.pad.latitude,
             timezone_name: result.pad.location.timezone_name
         )
+    }
+
+    /// Takes on newly downloaded values, keeping the weather already stored.
+    func update(from other: Launch) {
+        url = other.url
+        status = other.status
+        last_updated = other.last_updated
+        net = other.net
+        window_start = other.window_start
+        window_end = other.window_end
+        net_precision = other.net_precision
+        launch_service_provider = other.launch_service_provider
+        vehicle = other.vehicle
+        mission = other.mission
+        details = other.details
+        orbit = other.orbit
+        country_code = other.country_code
+        location = other.location
+        timezone_name = other.timezone_name
+    }
+
+    /// Forecasts reach ten days ahead. Launches that already happened keep the weather they had.
+    func needsWeather(now: Date = .now) -> Bool {
+        guard schedule.hasTime, net < now.addingTimeInterval(10 * 24 * 60 * 60) else { return false }
+        return weather == nil || net > now.addingTimeInterval(-60 * 60)
+    }
+}
+
+extension LaunchResultCollection.Result {
+    /// The mission's name, or the part after the bar in "Falcon 9 | Mission" when there is no mission yet.
+    var missionName: String {
+        if let mission { return mission.name }
+        return name.components(separatedBy: " | ").last ?? name
     }
 }
 
 extension LaunchResultCollection {
     fileprivate static let logger = Logger(subsystem: "com.dhawley.Rocketry", category: "parsing")
 
-    /// Loads new launches and deletes outdated ones.
+    /// Loads new launches, updates known ones and deletes outdated ones.
+    ///
+    /// The launch service allows 15 requests an hour, so nothing is downloaded if the last
+    /// successful refresh is more recent than `minimumInterval`.
+    /// - Parameter canDelete: Pass `false` while a launch is on screen, since it could be the one deleted.
     @MainActor
-    static func refresh(modelContext: ModelContext) async {
-        do {
-            // Fetch the latest set of launches from the server.
-            logger.debug("Refreshing the data store...")
-            let resultCollection = try await fetchResults()
-            logger.debug("Loaded result collection:\n\(resultCollection)")
-
-            let weatherService = WeatherService.shared
-
-            // Add the content to the data store.
-            for result in resultCollection.results {
-                let launch = Launch(from: result)
-                let daysUntilLaunch = Calendar.current.dateComponents([.day], from: Date(), to: launch.net).day ?? 0
-                if daysUntilLaunch <= 10 {
-                    let location = CLLocation(latitude: launch.location.latitude, longitude: launch.location.longitude)
-                    let oneHourAfterLaunch = launch.net.addingTimeInterval(3600)
-                    let weatherFilter: WeatherQuery = .hourly(startDate: launch.net, endDate: oneHourAfterLaunch)
-                    if let weather = try? await weatherService.weather(for: location, including: weatherFilter).first {
-                        launch.weather = WeatherModel(hourWeather: weather)
-                    }
-                }
-
-                logger.debug("Inserting \(launch)")
-                modelContext.insert(launch)
-                try? modelContext.save()
-            }
-
-            logger.debug("Refresh complete.")
-
-        } catch let error {
-            logger.error("\(error.localizedDescription)")
+    static func refresh(
+        modelContext: ModelContext,
+        minimumInterval: TimeInterval = 0,
+        canDelete: Bool = true
+    ) async throws {
+        if let lastRefresh = AppSettings.lastRefresh,
+           abs(lastRefresh.timeIntervalSinceNow) < minimumInterval {
+            return
         }
+
+        logger.debug("Refreshing the data store...")
+        let collection = try await fetchResults()
+        logger.debug("Loaded \(collection.results.count) launches, skipped \(collection.skippedCount)")
+
+        let launches = try store(collection, in: modelContext, canDelete: canDelete)
+        AppSettings.lastRefresh = .now
+
+        // The launches are already on screen by now; the weather fills in as it arrives.
+        for launch in launches where launch.needsWeather() {
+            let location = CLLocation(latitude: launch.location.latitude, longitude: launch.location.longitude)
+            let hour: WeatherQuery = .hourly(startDate: launch.net, endDate: launch.net.addingTimeInterval(3600))
+            do {
+                if let weather = try await WeatherService.shared.weather(for: location, including: hour).first {
+                    launch.weather = WeatherModel(hourWeather: weather)
+                }
+            } catch {
+                logger.error("Weather for \(launch.code): \(error.localizedDescription)")
+            }
+        }
+        try modelContext.save()
+        logger.debug("Refresh complete.")
+    }
+
+    /// Saves the downloaded launches and returns the stored ones.
+    @MainActor
+    @discardableResult
+    static func store(
+        _ collection: LaunchResultCollection,
+        in modelContext: ModelContext,
+        canDelete: Bool = true,
+        now: Date = .now
+    ) throws -> [Launch] {
+        let existing = try modelContext.fetch(FetchDescriptor<Launch>())
+        var byCode = Dictionary(existing.map { ($0.code, $0) }, uniquingKeysWith: { first, _ in first })
+        var stored: [Launch] = []
+
+        for result in collection.results {
+            let launch = Launch(from: result)
+            if let known = byCode[launch.code] {
+                known.update(from: launch)
+                stored.append(known)
+            } else {
+                modelContext.insert(launch)
+                byCode[launch.code] = launch
+                stored.append(launch)
+            }
+        }
+
+        if canDelete {
+            let codes = Set(collection.results.map(\.id))
+            let oldest = now.addingTimeInterval(-Double(historyDays) * 24 * 60 * 60)
+            // A launch missing from the period that the page covers was withdrawn.
+            let lastCovered = collection.skippedCount == 0 ? collection.results.map(\.net).max() : nil
+            for launch in existing where !codes.contains(launch.code) {
+                if launch.net < oldest || lastCovered.map({ launch.net < $0 }) == true {
+                    modelContext.delete(launch)
+                }
+            }
+        }
+
+        try modelContext.save()
+        return stored
     }
 }

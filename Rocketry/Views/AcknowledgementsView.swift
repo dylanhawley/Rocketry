@@ -21,31 +21,29 @@ struct AcknowledgementsView: View {
     }
     
     var body: some View {
-        NavigationView {
-            Form {
-                Section() {
-                    if let attribution {
-                        HStack {
-                            AsyncImage(url: attribution.combinedMarkDarkURL) { image in
-                                    image
-                                        .resizable()
-                                        .scaledToFit()
-                                        .frame(height: 14)
-                            } placeholder: {
-                                ProgressView()
-                            }
-                            Spacer()
-                            Link("Other Data Sources", destination: attribution.legalPageURL)
+        Form {
+            Section() {
+                if let attribution {
+                    HStack {
+                        AsyncImage(url: attribution.combinedMarkDarkURL) { image in
+                                image
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(height: 14)
+                        } placeholder: {
+                            ProgressView()
                         }
+                        Spacer()
+                        Link("Other Data Sources", destination: attribution.legalPageURL)
                     }
-                    Link("Launch Library 2", destination: URL(string: "https://thespacedevs.com/")!)
-                    Link("The Space Devs", destination: URL(string: "https://thespacedevs.com/")!)
-                    Text("We gather space flight data from Launch Library 2, an open-source initiative maintained by The Space Devs")
                 }
-                Section {
-                    Text("Thank you for supporting Rocketry. We hope you enjoy using this app as much as we enjoyed building it!")
-                    .multilineTextAlignment(.leading)
-                }
+                Link("Launch Library 2", destination: URL(string: "https://thespacedevs.com/")!)
+                Link("The Space Devs", destination: URL(string: "https://thespacedevs.com/")!)
+                Text("We gather space flight data from Launch Library 2, an open-source initiative maintained by The Space Devs")
+            }
+            Section {
+                Text("Thank you for supporting Rocketry. We hope you enjoy using this app as much as we enjoyed building it!")
+                .multilineTextAlignment(.leading)
             }
         }
         .navigationTitle("Acknowledgements")
