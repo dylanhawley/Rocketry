@@ -17,29 +17,26 @@ struct AboutView: View {
     }
     
     var body: some View {
-        NavigationView {
-            Form {
-                // MARK: - App Information
-                Section(header: Text("App Information")) {
-                    HStack {
-                        Text("Version")
-                        Spacer()
-                        Text(appVersion)
-                    }
-                    HStack {
-                        Text("Build")
-                        Spacer()
-                        Text(buildNumber)
-                    }
+        Form {
+            // MARK: - App Information
+            Section(header: Text("App Information")) {
+                HStack {
+                    Text("Version")
+                    Spacer()
+                    Text(appVersion)
                 }
-                
-                // MARK: - Developer Info
-                Section(header: Text("Developer")) {
-                    Text("Dylan Hawley")
-                    Link("Contact Developer", destination: URL(string: "mailto:dylanthomashawley@gmail.com")!)
+                HStack {
+                    Text("Build")
+                    Spacer()
+                    Text(buildNumber)
                 }
             }
-            .navigationTitle("Rocketry")
+            
+            // MARK: - Developer Info
+            Section(header: Text("Developer")) {
+                Text("Dylan Hawley")
+                Link("Contact Developer", destination: URL(string: "mailto:dylanthomashawley@gmail.com")!)
+            }
         }
         .navigationTitle("About")
     }

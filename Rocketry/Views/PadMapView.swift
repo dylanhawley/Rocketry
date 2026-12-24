@@ -15,7 +15,8 @@ struct PadMapView: View {
 
     var body: some View {
         VStack(alignment: .leading) {
-            Label("Visibility".uppercased(), systemImage: "eye.fill")
+            Label((visibility == nil ? "Launch Pad" : "Visibility").uppercased(),
+                  systemImage: visibility == nil ? "mappin" : "eye.fill")
             .font(Font.system(size: 12))
             .foregroundStyle(.secondary)
             .fontWeight(.semibold)
@@ -47,13 +48,12 @@ struct PadMapView: View {
         }
         .padding()
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
-        .onAppear {
-            if visibility == nil {
-                position = .region(
-                    MKCoordinateRegion(center: location.coordinate,
-                                       span: MKCoordinateSpan(latitudeDelta: 0.4, longitudeDelta: 0.4))
-                )
-            }
+        .onChange(of: visibility, initial: true) {
+            // The automatic position fits the visibility circle, which may arrive after the map appears.
+            position = visibility != nil ? .automatic : .region(
+                MKCoordinateRegion(center: location.coordinate,
+                                   span: MKCoordinateSpan(latitudeDelta: 0.4, longitudeDelta: 0.4))
+            )
         }
     }
 

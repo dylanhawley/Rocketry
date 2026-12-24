@@ -17,7 +17,7 @@ struct Rocketry_Widget2EntryView: View {
         if let launch = entry.launch {
             VStack(alignment: .leading) {
                 Text(launch.mission).bold()
-                (Text("in ") + Text(launch.net, style: .relative))
+                Text("in \(Text(launch.net, style: .relative))")
             }
             .padding()
             .foregroundColor(.white)
@@ -37,7 +37,7 @@ struct Rocketry_Widget2: Widget {
                 .containerBackground(for: .widget) {
                     Color.black
 //                    if let launch = entry.launch {
-//                        SkyView(date: launch.net, location: launch.location.coordinate, timezone_name: launch.timezone_name)
+//                        SkyView(launch: launch)
 //                    } else {
 //                        Color.black
 //                    }
@@ -53,5 +53,5 @@ struct Rocketry_Widget2: Widget {
 #Preview(as: .systemSmall) {
     Rocketry_Widget2()
 } timeline: {
-    SimpleEntry(date: .now, launch: Launch.sampleLaunches.last!)
+    SimpleEntry(date: .now, launch: Launch.sampleLaunches.first)
 }

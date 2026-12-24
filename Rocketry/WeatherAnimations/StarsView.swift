@@ -41,8 +41,11 @@ struct StarsView: View {
 
                 context.addFilter(.blur(radius: 0.3))
 
+                // The stars are laid out for a phone; spread them over wider screens.
+                let spread = max(1, size.width / 450)
+
                 for (index, star) in starField.stars.enumerated() {
-                    let path = Path(ellipseIn: CGRect(x: star.x, y: star.y, width: star.size, height: star.size))
+                    let path = Path(ellipseIn: CGRect(x: star.x * spread, y: star.y, width: star.size, height: star.size))
 
                     if star.flickerInterval == 0 {
                         // flashing star

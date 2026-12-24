@@ -7,35 +7,65 @@
 
 import Foundation
 
+/// A page of launches from Launch Library 2, version 2.3.0.
 struct LaunchResultCollection: Decodable {
     let results: [Result]
+    /// How many launches were left out because they could not be read.
+    let skippedCount: Int
+
+    private enum CodingKeys: String, CodingKey {
+        case results
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let decoded = try container.decode([FailableResult].self, forKey: .results)
+        results = decoded.compactMap(\.result)
+        skippedCount = decoded.count - results.count
+        if results.isEmpty, let error = decoded.lazy.compactMap(\.error).first {
+            throw error
+        }
+    }
+
+    /// Keeps one malformed launch from discarding the whole page.
+    private struct FailableResult: Decodable {
+        let result: Result?
+        let error: Error?
+
+        init(from decoder: Decoder) throws {
+            do {
+                result = try Result(from: decoder)
+                error = nil
+            } catch {
+                result = nil
+                self.error = error
+            }
+        }
+    }
 
     struct Result: Decodable {
         let id: String
         let url: String
+        let name: String
         let status: Status
         let last_updated: Date
         let net: Date
-        let window_start: Date
-        let window_end: Date
-        let net_precision: NetPrecision
+        let window_start: Date?
+        let window_end: Date?
+        let net_precision: NetPrecision?
         let launch_service_provider: LaunchServiceProvider
         let rocket: Rocket
-        let mission: Mission
+        let mission: Mission?
         let pad: Pad
-        let image: String?
-        
+
         struct Status: Decodable {
-            let name: String
             let abbrev: String
         }
-        
+
         struct NetPrecision: Decodable {
-            let name: String
             let abbrev: String
-            let description: String
         }
-        
+
         struct LaunchServiceProvider: Decodable {
             let name: String
         }
@@ -45,15 +75,13 @@ struct LaunchResultCollection: Decodable {
 
             struct RocketConfiguration: Decodable {
                 let name: String
-                let full_name: String
             }
         }
 
         struct Mission: Decodable {
             let name: String
-            let description: String
-            let type: String
-            let orbit: Orbit
+            let description: String?
+            let orbit: Orbit?
 
             struct Orbit: Decodable {
                 let abbrev: String
@@ -62,105 +90,64 @@ struct LaunchResultCollection: Decodable {
 
         struct Pad: Decodable {
             let name: String
-            let latitude: String
-            let longitude: String
-            let country_code: String
+            let latitude: Double
+            let longitude: Double
+            let country: Country?
             let location: PadLocation
+
+            struct Country: Decodable {
+                let alpha_3_code: String
+            }
 
             struct PadLocation: Decodable {
                 let name: String
-                let description: String
+                let description: String?
                 let timezone_name: String
             }
         }
     }
 }
 
-extension LaunchResultCollection.Result: CustomStringConvertible {
-    var description: String {
-    """
-    result: {
-        id: \(id),
-        net: \(net),
-        rocket: {
-            configuration: {
-                name: \(rocket.configuration.name)
-            }
-        },
-        mission: {
-            name: \(mission.name),
-            description: \(mission.description),
-            orbit: {
-                abbrev: \(mission.orbit.abbrev)
-            }
-        },
-        pad: {
-            name: \(pad.name),
-            latitude: \(pad.latitude),
-            longitude: \(pad.longitude),
-            country_code: \(pad.country_code)
-        },
-        image: \(image ?? "null")
-    }
-    """
-    }
-}
-
-extension LaunchResultCollection: CustomStringConvertible {
-    var description: String {
-        var description = "Empty feature collection."
-        if let result = results.first {
-            description = result.description
-            if results.count > 1 {
-                description += "\n...and \(results.count - 1) more."
-            }
-        }
-        return description
-    }
-}
-
 // Fetch new data.
 extension LaunchResultCollection {
+    static let baseURL = URL(string: "https://ll.thespacedevs.com/2.3.0/launches/")!
+
+    /// How far back the list of past launches goes.
+    static let historyDays = 7
+
+    /// The query for the last week's launches and as many upcoming ones as fit on a page.
+    static func url(now: Date = .now) -> URL {
+        let start = now.addingTimeInterval(-Double(historyDays) * 24 * 60 * 60)
+        return baseURL.appending(queryItems: [
+            URLQueryItem(name: "net__gte", value: start.formatted(.iso8601)),
+            URLQueryItem(name: "ordering", value: "net"),
+            URLQueryItem(name: "limit", value: "100")
+        ])
+    }
+
+    static func decode(_ data: Data) throws -> LaunchResultCollection {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        do {
+            return try decoder.decode(LaunchResultCollection.self, from: data)
+        } catch let error as DecodingError {
+            throw DownloadError.decodingError(error: error)
+        } catch {
+            throw DownloadError.wrongDataFormat(error: error)
+        }
+    }
+
     /// Gets and decodes the latest launch data from the server.
     static func fetchResults() async throws -> LaunchResultCollection {
-        guard let oneWeekAgo = Calendar.current.date(byAdding: .day, value: -7, to: Date()) else {
-            throw DownloadError.missingData
-        }
-
-        let isoFormatter = ISO8601DateFormatter()
-        isoFormatter.timeZone = TimeZone(secondsFromGMT: 0)
-        let oneWeekAgoString = isoFormatter.string(from: oneWeekAgo)
-
-        var components = URLComponents(string: "https://ll.thespacedevs.com/2.2.0/launch/")!
-        components.queryItems = [
-            URLQueryItem(name: "net__gte", value: oneWeekAgoString)
-        ]
-
-        guard let url = components.url else {
-            throw DownloadError.missingData
-        }
-
-        let request = URLRequest(url: url)
-
-        let session = URLSession.shared
-        let (data, response) = try await session.data(for: request)
+        let (data, response) = try await URLSession.shared.data(from: url())
 
         guard let httpResponse = response as? HTTPURLResponse else {
             throw DownloadError.invalidResponse
         }
-
-        guard httpResponse.statusCode == 200 else {
-            throw DownloadError.serverError(statusCode: httpResponse.statusCode)
-        }
-
-        do {
-            let jsonDecoder = JSONDecoder()
-            jsonDecoder.dateDecodingStrategy = .iso8601
-            return try jsonDecoder.decode(LaunchResultCollection.self, from: data)
-        } catch let decodingError as DecodingError {
-            throw DownloadError.decodingError(error: decodingError)
-        } catch {
-            throw DownloadError.wrongDataFormat(error: error)
+        switch httpResponse.statusCode {
+        case 200: return try decode(data)
+        case 429: throw DownloadError.rateLimited
+        default: throw DownloadError.serverError(statusCode: httpResponse.statusCode)
         }
     }
 }
@@ -170,7 +157,7 @@ enum DownloadError: Error, LocalizedError {
     case decodingError(error: DecodingError)
     case invalidResponse
     case serverError(statusCode: Int)
-    case missingData
+    case rateLimited
 
     var errorDescription: String? {
         switch self {
@@ -193,8 +180,8 @@ enum DownloadError: Error, LocalizedError {
             return "Invalid response from server"
         case .serverError(let statusCode):
             return "Server error with status code: \(statusCode)"
-        case .missingData:
-            return "Missing data in response"
+        case .rateLimited:
+            return "Too many requests to the launch service. Try again in a few minutes."
         }
     }
 }

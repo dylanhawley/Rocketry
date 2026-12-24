@@ -46,12 +46,10 @@
 		A96CAC8B2C3751DF001AC10B /* Launch.swift in Sources */ = {isa = PBXBuildFile; fileRef = A96CAC8A2C3751DF001AC10B /* Launch.swift */; };
 		A9A70BF02D111E440084511C /* GoodToWatchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9A70BEF2D111E440084511C /* GoodToWatchView.swift */; };
 		A9A70BF62D1E60670084511C /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9A70BF52D1E60670084511C /* SettingsView.swift */; };
-		A9A70BFE2D21BF340084511C /* WeatherViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9A70BFD2D21BF340084511C /* WeatherViewModel.swift */; };
-		A9A70BFF2D21BF340084511C /* WeatherViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9A70BFD2D21BF340084511C /* WeatherViewModel.swift */; };
+		A9A70BFE2D21BF340084511C /* ViewingPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9A70BFD2D21BF340084511C /* ViewingPreferences.swift */; };
+		A9A70BFF2D21BF340084511C /* ViewingPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9A70BFD2D21BF340084511C /* ViewingPreferences.swift */; };
 		A9A70C062D23B2960084511C /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9A70C052D23B2960084511C /* AboutView.swift */; };
 		A9A70C082D23CB100084511C /* AcknowledgementsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9A70C072D23CB100084511C /* AcknowledgementsView.swift */; };
-		A9A70C0A2D24683B0084511C /* SmallSkyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9A70C092D24683B0084511C /* SmallSkyView.swift */; };
-		A9A70C0C2D246E520084511C /* SmallWeatherAnimationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9A70C0B2D246E520084511C /* SmallWeatherAnimationView.swift */; };
 		A9D0243C2CAFBDCF001902E7 /* Launch+ResultCollection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A92D4B3D2C40A38F00DA7E2C /* Launch+ResultCollection.swift */; };
 		A9F1E2A42CA27F830048BC1A /* Launch.swift in Sources */ = {isa = PBXBuildFile; fileRef = A96CAC8A2C3751DF001AC10B /* Launch.swift */; };
 		A9F1E2A52CA27F8C0048BC1A /* Location.swift in Sources */ = {isa = PBXBuildFile; fileRef = A92D4B3B2C3E5B7700DA7E2C /* Location.swift */; };
@@ -74,6 +72,15 @@
 		FC7EA8CA2ADE23640072BB8F /* AppIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC7EA8C92ADE23640072BB8F /* AppIntent.swift */; };
 		FC7EA8CC2ADE23670072BB8F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = FC7EA8CB2ADE23670072BB8F /* Assets.xcassets */; };
 		FC7EA8D02ADE23670072BB8F /* Rocketry Widget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = FC7EA8BC2ADE23630072BB8F /* Rocketry Widget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		C0DE00000000000000000002 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000001 /* AppSettings.swift */; };
+		C0DE00000000000000000003 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000001 /* AppSettings.swift */; };
+		C0DE00000000000000000005 /* LaunchSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000004 /* LaunchSchedule.swift */; };
+		C0DE00000000000000000006 /* LaunchSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000004 /* LaunchSchedule.swift */; };
+		C0DE00000000000000000008 /* Countdown.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000007 /* Countdown.swift */; };
+		C0DE00000000000000000009 /* Countdown.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000007 /* Countdown.swift */; };
+		C0DE0000000000000000000B /* ReminderButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE0000000000000000000A /* ReminderButton.swift */; };
+		C0DE0000000000000000000D /* LaunchReminders.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE0000000000000000000C /* LaunchReminders.swift */; };
+		C0DE0000000000000000000F /* RocketryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE0000000000000000000E /* RocketryTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -83,6 +90,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = FC7EA8BB2ADE23630072BB8F;
 			remoteInfo = "Rocketry WidgetExtension";
+		};
+		C0DE00000000000000000019 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = FC7EA89F2ADE19990072BB8F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FC7EA8A62ADE19990072BB8F;
+			remoteInfo = Rocketry;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -131,11 +145,9 @@
 		A96CAC8A2C3751DF001AC10B /* Launch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Launch.swift; sourceTree = "<group>"; };
 		A9A70BEF2D111E440084511C /* GoodToWatchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoodToWatchView.swift; sourceTree = "<group>"; };
 		A9A70BF52D1E60670084511C /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
-		A9A70BFD2D21BF340084511C /* WeatherViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherViewModel.swift; sourceTree = "<group>"; };
+		A9A70BFD2D21BF340084511C /* ViewingPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewingPreferences.swift; sourceTree = "<group>"; };
 		A9A70C052D23B2960084511C /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
 		A9A70C072D23CB100084511C /* AcknowledgementsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AcknowledgementsView.swift; sourceTree = "<group>"; };
-		A9A70C092D24683B0084511C /* SmallSkyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmallSkyView.swift; sourceTree = "<group>"; };
-		A9A70C0B2D246E520084511C /* SmallWeatherAnimationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmallWeatherAnimationView.swift; sourceTree = "<group>"; };
 		A9F1E2AA2CA6A9ED0048BC1A /* Rocketry Widget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "Rocketry Widget.entitlements"; sourceTree = "<group>"; };
 		A9F1E2AB2CA6AAFA0048BC1A /* Rocketry.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Rocketry.entitlements; sourceTree = "<group>"; };
 		A9F2F5722C7D934E007A4A11 /* PreviewSampleData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewSampleData.swift; sourceTree = "<group>"; };
@@ -158,6 +170,13 @@
 		FC7EA8CB2ADE23670072BB8F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		FC7EA8CD2ADE23670072BB8F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		FC8B49EF2AE5E47E00C1B17A /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		C0DE00000000000000000001 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
+		C0DE00000000000000000004 /* LaunchSchedule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchSchedule.swift; sourceTree = "<group>"; };
+		C0DE00000000000000000007 /* Countdown.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Countdown.swift; sourceTree = "<group>"; };
+		C0DE0000000000000000000A /* ReminderButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderButton.swift; sourceTree = "<group>"; };
+		C0DE0000000000000000000C /* LaunchReminders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchReminders.swift; sourceTree = "<group>"; };
+		C0DE0000000000000000000E /* RocketryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RocketryTests.swift; sourceTree = "<group>"; };
+		C0DE00000000000000000010 /* RocketryTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RocketryTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -176,6 +195,13 @@
 				A957628F2CC787D000C2C7F3 /* Solar in Frameworks */,
 				FC7EA8C12ADE23640072BB8F /* SwiftUI.framework in Frameworks */,
 				FC7EA8BF2ADE23640072BB8F /* WidgetKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0DE00000000000000000014 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -199,8 +225,6 @@
 				A957629A2CCDF9DF00C2C7F3 /* Meteor.swift */,
 				A957629C2CCDFA1300C2C7F3 /* MeteorShower.swift */,
 				A96770462CF7D92B00791EBE /* WeatherAnimationView.swift */,
-				A9A70C092D24683B0084511C /* SmallSkyView.swift */,
-				A9A70C0B2D246E520084511C /* SmallWeatherAnimationView.swift */,
 			);
 			path = WeatherAnimations;
 			sourceTree = "<group>";
@@ -218,6 +242,7 @@
 				A967704A2CFE6EA600791EBE /* MissionDetailsView.swift */,
 				A96771292D07F72A00791EBE /* LivestreamView.swift */,
 				A9A70BEF2D111E440084511C /* GoodToWatchView.swift */,
+				C0DE0000000000000000000A /* ReminderButton.swift */,
 				A9A70BF52D1E60670084511C /* SettingsView.swift */,
 				A9A70C052D23B2960084511C /* AboutView.swift */,
 				A9A70C072D23CB100084511C /* AcknowledgementsView.swift */,
@@ -234,7 +259,10 @@
 				A92D4B3D2C40A38F00DA7E2C /* Launch+ResultCollection.swift */,
 				A935DA4B2CDAA9D1006C8224 /* WeatherModel.swift */,
 				A967704C2D02A14D00791EBE /* LaunchDetailed.swift */,
-				A9A70BFD2D21BF340084511C /* WeatherViewModel.swift */,
+				A9A70BFD2D21BF340084511C /* ViewingPreferences.swift */,
+				C0DE00000000000000000007 /* Countdown.swift */,
+				C0DE00000000000000000004 /* LaunchSchedule.swift */,
+				C0DE00000000000000000001 /* AppSettings.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -245,6 +273,7 @@
 				FC8B49EF2AE5E47E00C1B17A /* README.md */,
 				FC7EA8A92ADE19990072BB8F /* Rocketry */,
 				FC7EA8C22ADE23640072BB8F /* Rocketry Widget */,
+				C0DE00000000000000000011 /* RocketryTests */,
 				FC7EA8BD2ADE23630072BB8F /* Frameworks */,
 				FC7EA8A82ADE19990072BB8F /* Products */,
 			);
@@ -255,6 +284,7 @@
 			children = (
 				FC7EA8A72ADE19990072BB8F /* Rocketry.app */,
 				FC7EA8BC2ADE23630072BB8F /* Rocketry Widget.appex */,
+				C0DE00000000000000000010 /* RocketryTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -265,6 +295,7 @@
 				A9B0E8D82CF2D80D000E3885 /* WeatherAnimations */,
 				A9F1E2AB2CA6AAFA0048BC1A /* Rocketry.entitlements */,
 				FC7EA8AA2ADE19990072BB8F /* RocketryApp.swift */,
+				C0DE0000000000000000000C /* LaunchReminders.swift */,
 				FC12E7AE2AF8A5B80069C6E2 /* Models */,
 				FC7EA8AC2ADE19990072BB8F /* ContentView.swift */,
 				A9F2F5782C7D9770007A4A11 /* Views */,
@@ -309,6 +340,14 @@
 			path = "Rocketry Widget";
 			sourceTree = "<group>";
 		};
+		C0DE00000000000000000011 /* RocketryTests */ = {
+			isa = PBXGroup;
+			children = (
+				C0DE0000000000000000000E /* RocketryTests.swift */,
+			);
+			path = RocketryTests;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -348,6 +387,23 @@
 			productReference = FC7EA8BC2ADE23630072BB8F /* Rocketry Widget.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		C0DE00000000000000000012 /* RocketryTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C0DE00000000000000000015 /* Build configuration list for PBXNativeTarget "RocketryTests" */;
+			buildPhases = (
+				C0DE00000000000000000013 /* Sources */,
+				C0DE00000000000000000014 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C0DE00000000000000000018 /* PBXTargetDependency */,
+			);
+			name = RocketryTests;
+			productName = RocketryTests;
+			productReference = C0DE00000000000000000010 /* RocketryTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -356,13 +412,17 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 1500;
-				LastUpgradeCheck = 1600;
+				LastUpgradeCheck = 2620;
 				TargetAttributes = {
 					FC7EA8A62ADE19990072BB8F = {
 						CreatedOnToolsVersion = 15.0;
 					};
 					FC7EA8BB2ADE23630072BB8F = {
 						CreatedOnToolsVersion = 15.0;
+					};
+					C0DE00000000000000000012 = {
+						CreatedOnToolsVersion = 26.0;
+						TestTargetID = FC7EA8A62ADE19990072BB8F;
 					};
 				};
 			};
@@ -384,6 +444,7 @@
 			targets = (
 				FC7EA8A62ADE19990072BB8F /* Rocketry */,
 				FC7EA8BB2ADE23630072BB8F /* Rocketry Widget */,
+				C0DE00000000000000000012 /* RocketryTests */,
 			);
 		};
 /* End PBXProject section */
@@ -413,7 +474,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A9A70C0A2D24683B0084511C /* SmallSkyView.swift in Sources */,
+				C0DE0000000000000000000D /* LaunchReminders.swift in Sources */,
+				C0DE0000000000000000000B /* ReminderButton.swift in Sources */,
+				C0DE00000000000000000008 /* Countdown.swift in Sources */,
+				C0DE00000000000000000005 /* LaunchSchedule.swift in Sources */,
+				C0DE00000000000000000002 /* AppSettings.swift in Sources */,
 				A9F2F57A2C7D98EE007A4A11 /* ModelContainerPreviews.swift in Sources */,
 				A957629D2CCDFA1300C2C7F3 /* MeteorShower.swift in Sources */,
 				A95762762CC2438A00C2C7F3 /* CloudsView.swift in Sources */,
@@ -422,7 +487,7 @@
 				A95762912CC78D5D00C2C7F3 /* SunView.swift in Sources */,
 				A95762932CCDF8CA00C2C7F3 /* Star.swift in Sources */,
 				A967712A2D07F72A00791EBE /* LivestreamView.swift in Sources */,
-				A9A70BFE2D21BF340084511C /* WeatherViewModel.swift in Sources */,
+				A9A70BFE2D21BF340084511C /* ViewingPreferences.swift in Sources */,
 				A95762952CCDF94100C2C7F3 /* StarField.swift in Sources */,
 				A9F2F57C2C7D9C45007A4A11 /* LaunchRow.swift in Sources */,
 				A96CAC8B2C3751DF001AC10B /* Launch.swift in Sources */,
@@ -431,7 +496,6 @@
 				A935DA502CDDAE79006C8224 /* LaunchDetailView.swift in Sources */,
 				A96770432CF6D05A00791EBE /* ConditionsView.swift in Sources */,
 				A92D4B3C2C3E5B7700DA7E2C /* Location.swift in Sources */,
-				A9A70C0C2D246E520084511C /* SmallWeatherAnimationView.swift in Sources */,
 				A96770472CF7D92B00791EBE /* WeatherAnimationView.swift in Sources */,
 				A96770452CF6D9FF00791EBE /* RangedProgressView.swift in Sources */,
 				A957627A2CC6CBC800C2C7F3 /* SkyView.swift in Sources */,
@@ -461,8 +525,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C0DE00000000000000000009 /* Countdown.swift in Sources */,
+				C0DE00000000000000000006 /* LaunchSchedule.swift in Sources */,
+				C0DE00000000000000000003 /* AppSettings.swift in Sources */,
 				A957627B2CC6CBC800C2C7F3 /* SkyView.swift in Sources */,
-				A9A70BFF2D21BF340084511C /* WeatherViewModel.swift in Sources */,
+				A9A70BFF2D21BF340084511C /* ViewingPreferences.swift in Sources */,
 				A9F1E2A82CA283F80048BC1A /* PreviewSampleData.swift in Sources */,
 				FC7EA8C82ADE23640072BB8F /* Rocketry_Widget.swift in Sources */,
 				FC349A682AF0ACD100278E0A /* LaunchResultCollection.swift in Sources */,
@@ -482,6 +549,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C0DE00000000000000000013 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C0DE0000000000000000000F /* RocketryTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -489,6 +564,11 @@
 			isa = PBXTargetDependency;
 			target = FC7EA8BB2ADE23630072BB8F /* Rocketry Widget */;
 			targetProxy = FC7EA8CE2ADE23670072BB8F /* PBXContainerItemProxy */;
+		};
+		C0DE00000000000000000018 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FC7EA8A62ADE19990072BB8F /* Rocketry */;
+			targetProxy = C0DE00000000000000000019 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -528,6 +608,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = QCYB8YLNNQ;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -545,12 +626,13 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 6.0;
@@ -592,6 +674,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = QCYB8YLNNQ;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -603,11 +686,12 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_VERSION = 6.0;
 				VALIDATE_PRODUCT = YES;
@@ -623,7 +707,6 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"Rocketry/Preview Content\"";
-				DEVELOPMENT_TEAM = QCYB8YLNNQ;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Rocketry;
@@ -632,12 +715,13 @@
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
-				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.2;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.dhawley.Rocketry;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -659,7 +743,6 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"Rocketry/Preview Content\"";
-				DEVELOPMENT_TEAM = QCYB8YLNNQ;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Rocketry;
@@ -668,12 +751,13 @@
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
-				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.2;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.dhawley.Rocketry;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -694,18 +778,17 @@
 				CODE_SIGN_ENTITLEMENTS = "Rocketry Widget/Rocketry Widget.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = QCYB8YLNNQ;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Rocketry Widget/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Rocketry Widget";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.2;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.dhawley.Rocketry.Rocketry-Widget";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -727,18 +810,17 @@
 				CODE_SIGN_ENTITLEMENTS = "Rocketry Widget/Rocketry Widget.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = QCYB8YLNNQ;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Rocketry Widget/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Rocketry Widget";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.2;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.dhawley.Rocketry.Rocketry-Widget";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -749,6 +831,44 @@
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		C0DE00000000000000000016 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dhawley.RocketryTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Rocketry.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Rocketry";
+			};
+			name = Debug;
+		};
+		C0DE00000000000000000017 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dhawley.RocketryTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Rocketry.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Rocketry";
 			};
 			name = Release;
 		};
@@ -778,6 +898,15 @@
 			buildConfigurations = (
 				FC7EA8D22ADE23670072BB8F /* Debug */,
 				FC7EA8D32ADE23670072BB8F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C0DE00000000000000000015 /* Build configuration list for PBXNativeTarget "RocketryTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C0DE00000000000000000016 /* Debug */,
+				C0DE00000000000000000017 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -10,62 +10,18 @@ import SwiftUI
 struct MissionDetailsView: View {
     let launch: Launch
     @State private var isExpanded: Bool = false
-    
-    @AppStorage("cloudCoverFilterEnabledKey") private var cloudCoverFilterEnabled: Bool = true
-    @AppStorage("maxCloudCoverKey") private var maxCloudCover: Double = 25
-    @AppStorage("visibilityFilterEnabledKey") private var visibilityFilterEnabled: Bool = true
-    @AppStorage("minVisibilityKey") private var minVisibility: Double = 13
-    @AppStorage("precipitationFilterEnabledKey") private var precipitationFilterEnabled: Bool = true
-    @AppStorage("maxPrecipitationChanceKey") private var maxPrecipitationChance: Double = 5
-    var isGoodViewingConditions: Bool {
-        guard let weather = launch.weather else { return false }
-        if cloudCoverFilterEnabled, weather.cloudCover > (maxCloudCover / 100.0) { return false }
-        if visibilityFilterEnabled, weather.visibility < minVisibility { return false }
-        if precipitationFilterEnabled, weather.precipitationChance > (maxPrecipitationChance / 100.0) { return false }
-        return true
-    }
-    
+    private let viewingPreferences = ViewingPreferences()
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if isGoodViewingConditions {
+            if viewingPreferences.isGoodToWatch(launch.weather) {
                 GoodToWatchView()
                 Divider()
             }
-            HStack {
-                if let status = launch.status {
-                    Label {
-                        Text(status.abbrev)
-                    } icon: {
-                        if UIImage(systemName: status.iconName) != nil {
-                            Image(systemName: status.iconName)
-                        } else {
-                            Image(status.iconName)
-                        }
-                    }
-                    .padding(5)
-                    .background(status.displayColor.opacity(0.1))
-                    .cornerRadius(5)
-                    .foregroundStyle(status.displayColor)
-                    .labelStyle(CustomLabel(spacing: 4))
-                }
-                Label {
-                    Text(launch.vehicle)
-                } icon: {
-                    Image("rocket")
-                }
-                .padding(5)
-                .background(Color(.tertiarySystemFill))
-                .cornerRadius(5)
-                .labelStyle(CustomLabel(spacing: 4))
-                Label {
-                    Text(launch.orbit)
-                } icon: {
-                    Image(systemName: "globe.americas")
-                }
-                .padding(5)
-                .background(Color(.tertiarySystemFill))
-                .cornerRadius(5)
-                .labelStyle(CustomLabel(spacing: 4))
+            // Long vehicle and status names do not fit side by side on narrow screens.
+            ViewThatFits(in: .horizontal) {
+                HStack { tags }
+                VStack(alignment: .leading) { tags }
             }
             Text(launch.details)
             .lineLimit(isExpanded ? nil : 3)
@@ -79,6 +35,35 @@ struct MissionDetailsView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    @ViewBuilder
+    private var tags: some View {
+        if let status = launch.status {
+            tag(status.abbrev, icon: status.icon, background: status.displayColor.opacity(0.1))
+                .foregroundStyle(status.displayColor)
+        }
+        tag(launch.vehicle, icon: Image("rocket"))
+        tag(launch.orbit, icon: Image(systemName: "globe.americas"))
+    }
+
+    private func tag(_ text: String, icon: Image, background: Color = Color(.tertiarySystemFill)) -> some View {
+        Label {
+            Text(text)
+        } icon: {
+            icon
+        }
+        .lineLimit(1)
+        .padding(5)
+        .background(background, in: RoundedRectangle(cornerRadius: 5))
+        .labelStyle(CustomLabel(spacing: 4))
+    }
+}
+
+private extension MissionStatus {
+    /// Some icons are custom symbols from the asset catalog.
+    var icon: Image {
+        UIImage(systemName: iconName) != nil ? Image(systemName: iconName) : Image(iconName)
     }
 }
 

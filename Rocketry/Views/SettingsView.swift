@@ -11,7 +11,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationView {
+        NavigationStack {
             Form {
 //                Section {
 //                    NavigationLink(destination: SubscriptionView()) {
@@ -53,6 +53,7 @@ struct SettingsView: View {
                 }
             }
         }
+        .preferredColorScheme(.dark)
     }
 }
 
@@ -138,7 +139,7 @@ struct GoodToWatchSettingsView: View {
                 .tint(.blue)
             }
         }
-        .navigationTitle("Good To Watch Conditions")
+        .navigationTitle("Good to Watch Conditions")
         .navigationBarTitleDisplayMode(.inline)
     }
     

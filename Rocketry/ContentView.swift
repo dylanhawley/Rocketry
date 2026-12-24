@@ -7,53 +7,112 @@
 
 import SwiftUI
 import SwiftData
-
+import WidgetKit
 
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
 
-    @Query private var launches: [Launch]
     @State private var searchText: String = String()
     @AppStorage("usePadTimeZone") private var usePadTimeZone: Bool = false
+    @AppStorage(AppSettings.onlyUSLaunchesKey, store: AppSettings.store) private var onlyUSLaunches: Bool = true
     @State private var showingSettings = false
+    @State private var path: [Launch] = []
+    @State private var isRefreshing = false
+    @State private var refreshError: String?
 
     var body: some View {
-        NavigationStack {
-            LaunchList(searchText: searchText)
+        NavigationStack(path: $path) {
+            LaunchList(
+                searchText: searchText,
+                onlyUSLaunches: onlyUSLaunches,
+                isRefreshing: isRefreshing,
+                refreshError: refreshError
+            )
             .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search Launches")
             .navigationTitle("Launches")
-            .refreshable { await LaunchResultCollection.refresh(modelContext: modelContext) }
-            .onChange(of: scenePhase) {
-                Task { await LaunchResultCollection.refresh(modelContext: modelContext) }
-            }
-            .task { await LaunchResultCollection.refresh(modelContext: modelContext) }
+            .navigationBarTitleDisplayMode(.large)
+            .background(LargeTitleExpander())
+            .refreshable { await refresh(minimumInterval: 60) }
             .preferredColorScheme(.dark)
             .scrollIndicators(.never)
             .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
+                ToolbarItem(placement: .topBarTrailing) {
                     Menu {
+                        Picker(selection: $onlyUSLaunches, label: Text("Select Launch Sites")) {
+                            Text("US Launches").tag(true)
+                            Text("Worldwide Launches").tag(false)
+                        }
                         Picker(selection: $usePadTimeZone, label: Text("Select Timezone")) {
                             Text("System Timezone").tag(false)
                             Text("Launch Pad Timezone").tag(true)
                         }
-                        Button{showingSettings.toggle()} label: {
+                        Button { showingSettings.toggle() } label: {
                             Label("Settings", systemImage: "gear")
                         }
                     } label: {
-                        Image(systemName: "ellipsis.circle")
+                        Label("Options", systemImage: "ellipsis")
                     }
                     .foregroundStyle(Color.white)
                 }
             }
         }
+        .onChange(of: scenePhase, initial: true) {
+            guard scenePhase == .active else { return }
+            Task { await refresh(minimumInterval: 15 * 60) }
+        }
+        .onChange(of: onlyUSLaunches) { WidgetCenter.shared.reloadAllTimelines() }
         .sheet(isPresented: $showingSettings) {
             SettingsView()
         }
     }
+
+    private func refresh(minimumInterval: TimeInterval) async {
+        guard !isRefreshing else { return }
+        isRefreshing = true
+        defer { isRefreshing = false }
+
+        // Pulling to refresh cancels its task when the list redraws, so the work gets its own.
+        let context = modelContext
+        let canDelete = path.isEmpty
+        let work = Task { @MainActor in
+            try await LaunchResultCollection.refresh(
+                modelContext: context,
+                minimumInterval: minimumInterval,
+                canDelete: canDelete
+            )
+        }
+        do {
+            try await work.value
+            refreshError = nil
+        } catch {
+            refreshError = error.localizedDescription
+        }
+
+        if let launches = try? context.fetch(FetchDescriptor<Launch>()) {
+            await LaunchReminders.shared.sync(with: launches)
+        }
+        WidgetCenter.shared.reloadAllTimelines()
+    }
 }
 
- #Preview {
-     ContentView()
-         .modelContainer(for: Launch.self, inMemory: true)
- }
+/// Shows the large title from the start.
+///
+/// With an always visible search field, the navigation bar first appears with its title collapsed,
+/// and the list jumps when the title expands later, such as after closing a launch.
+private struct LargeTitleExpander: UIViewControllerRepresentable {
+    final class Controller: UIViewController {
+        override func viewIsAppearing(_ animated: Bool) {
+            super.viewIsAppearing(animated)
+            navigationController?.navigationBar.sizeToFit()
+        }
+    }
+
+    func makeUIViewController(context: Context) -> Controller { Controller() }
+    func updateUIViewController(_ controller: Controller, context: Context) {}
+}
+
+#Preview {
+    ContentView()
+        .modelContainer(for: Launch.self, inMemory: true)
+}

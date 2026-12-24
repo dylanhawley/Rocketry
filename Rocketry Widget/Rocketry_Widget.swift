@@ -10,40 +10,48 @@ import SwiftUI
 import SwiftData
 
 struct Provider: TimelineProvider {
-    let modelContext = ModelContext(try! ModelContainer(for: Launch.self))
-    
-    // New function to fetch the launch
-    private func fetchLaunch() throws -> Launch? {
-        do {
-            return try modelContext.fetch(
-                FetchDescriptor<Launch>(predicate: Launch.predicate(searchText: "", onlyFutureLaunches: true, onlyUSLaunches: true),
-                                        sortBy: [SortDescriptor(\Launch.net, order: .forward)])
-            ).first!
-        } catch {
-            print("Error fetching launch: \(error)")
-            return nil
+    private static let container = try? ModelContainer(for: Launch.self)
+
+    @MainActor
+    private func nextLaunch(after date: Date = .now) -> Launch? {
+        var descriptor = FetchDescriptor<Launch>(
+            predicate: Launch.predicate(
+                searchText: "",
+                onlyUSLaunches: AppSettings.onlyUSLaunches,
+                startDate: date
+            ),
+            sortBy: [SortDescriptor(\Launch.net, order: .forward)]
+        )
+        descriptor.fetchLimit = 1
+        return try? Self.container?.mainContext.fetch(descriptor).first
+    }
+
+    func placeholder(in context: Context) -> SimpleEntry {
+        SimpleEntry(date: .now, launch: nil)
+    }
+
+    func getSnapshot(in context: Context, completion: @escaping @Sendable (SimpleEntry) -> Void) {
+        Task { @MainActor in
+            completion(SimpleEntry(date: .now, launch: nextLaunch()))
         }
     }
-    
-    func placeholder(in context: Context) -> SimpleEntry {
-        let launch = try! fetchLaunch()
-        return SimpleEntry(date: Date(), launch: launch)
-    }
-    
-    func getSnapshot(in context: Context, completion: @escaping @Sendable (SimpleEntry) -> Void) {
-        let launch = try! fetchLaunch()
-        let entry = SimpleEntry(date: Date(), launch: launch)
-        completion(entry)
-    }
-    
+
     func getTimeline(in context: Context, completion: @escaping @Sendable (Timeline<SimpleEntry>) -> Void) {
-        var entries: [SimpleEntry] = []
-        let launch = try! fetchLaunch()
-        let entry = SimpleEntry(date: .now, launch: launch)
-        entries.append(entry)
-        
-        let timeline = Timeline(entries: entries, policy: .atEnd)
-        completion(timeline)
+        Task { @MainActor in
+            // Keeps the widget current when the app has not been opened for a while.
+            if let modelContext = Self.container?.mainContext {
+                try? await LaunchResultCollection.refresh(modelContext: modelContext, minimumInterval: 2 * 60 * 60)
+            }
+
+            let now = Date.now
+            let launch = nextLaunch(after: now)
+            let timeline = WidgetTimeline(now: now, net: launch?.net)
+            var entries = timeline.dates.map { SimpleEntry(date: $0, launch: launch) }
+            if let launch, timeline.end == launch.net {
+                entries.append(SimpleEntry(date: launch.net, launch: nextLaunch(after: launch.net)))
+            }
+            completion(Timeline(entries: entries, policy: .after(timeline.end)))
+        }
     }
 }
 
@@ -53,70 +61,85 @@ struct SimpleEntry: TimelineEntry {
 }
 
 struct Rocketry_WidgetEntryView: View {
+    @Environment(\.widgetFamily) private var family
     var entry: Provider.Entry
-    
+
     @ViewBuilder
     var body: some View {
         if let launch = entry.launch {
-            let timeRemaining = calculateTimeRemaining(from: launch.net)
-            
-            VStack(alignment: .leading) {
-                HStack {
-                    Text(timeRemaining.number)
-                        .font(.title)
-                        .bold()
-                        .minimumScaleFactor(0.1)
-                    Text(timeRemaining.unit)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.1)
-                    Spacer()
-                    if let weather = launch.weather { Image(systemName: weather.symbolName) }
+            let countdown = launch.schedule.hasTime
+                ? Countdown(from: entry.date, to: launch.net)
+                : Countdown(number: "TBD", unit: "")
+            let mission = launch.mission.removingParenthesizedText()
+
+            switch family {
+            case .accessoryInline:
+                Label("\(countdown.text) · \(mission)", image: "rocket.fill")
+            case .accessoryCircular:
+                ZStack {
+                    AccessoryWidgetBackground()
+                    VStack(spacing: 0) {
+                        Text(countdown.number)
+                            .font(.title2.bold())
+                            .minimumScaleFactor(0.5)
+                        Text(countdown.unit)
+                            .font(.system(size: 9, weight: .semibold))
+                            .minimumScaleFactor(0.5)
+                    }
+                    .lineLimit(1)
+                    .padding(4)
                 }
-                .padding(.bottom, 2)
-                Text(formatDate(launch.net))
-                    .font(.caption)
-                    .padding(.bottom, 8)
-                Spacer()
-                Text(launch.mission)
-                    .font(.headline)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
+            case .accessoryRectangular:
+                VStack(alignment: .leading) {
+                    Text(mission)
+                        .font(.headline)
+                        .widgetAccentable()
+                    Text(launch.vehicle)
+                    Text(dateText(for: launch))
+                        .foregroundStyle(.secondary)
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            default:
+                small(launch, countdown: countdown)
             }
-            .padding()
-            .foregroundColor(.white)
         } else {
-            Text("Unable to Load")
-                .foregroundColor(.gray)
+            Text("No Launches")
+                .foregroundStyle(.secondary)
         }
     }
-    
-    private func formatDate(_ date: Date) -> String {
-        let dateFormatter = DateFormatter()
-        dateFormatter.dateFormat = "MMM d, h:mm a" // Format: Nov 14, 4:49 PM
-        return dateFormatter.string(from: date)
+
+    private func small(_ launch: Launch, countdown: Countdown) -> some View {
+        VStack(alignment: .leading) {
+            HStack {
+                Text(countdown.number)
+                    .font(.title)
+                    .bold()
+                    .minimumScaleFactor(0.1)
+                Text(countdown.unit)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.1)
+                Spacer()
+                if let weather = launch.weather { Image(systemName: weather.symbolName) }
+            }
+            .padding(.bottom, 2)
+            Text(dateText(for: launch))
+                .font(.caption)
+                .padding(.bottom, 8)
+            Spacer()
+            Text(launch.mission)
+                .font(.headline)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+        }
+        .padding()
+        .foregroundColor(.white)
     }
-    
-    private func calculateTimeRemaining(from targetDate: Date) -> (number: String, unit: String) {
-        let now = Date()
-        let remainingTime = targetDate.timeIntervalSince(now)
-        
-        if remainingTime <= 0 {
-            return ("-", "")
-        }
-        
-        let days = Int(remainingTime) / (3600 * 24)
-        let hours = (Int(remainingTime) % (3600 * 24)) / 3600
-        let minutes = (Int(remainingTime) % 3600) / 60
-        
-        if days > 0 {
-            return ("\(days)", days == 1 ? "DAY" : "DAYS")
-        } else if hours > 0 {
-            return ("\(hours)", hours == 1 ? "HOUR" : "HOURS")
-        } else if minutes > 0 {
-            return ("\(minutes)", minutes == 1 ? "MINS" : "MINUTES")
-        } else {
-            return ("Now", "")
-        }
+
+    private func dateText(for launch: Launch) -> String {
+        guard launch.schedule.hasTime else { return launch.schedule.dateText(in: .current) }
+        return launch.net.formatted(.dateTime.month(.abbreviated).day().hour().minute())
     }
 }
 
@@ -128,14 +151,10 @@ struct Rocketry_Widget: Widget {
             Rocketry_WidgetEntryView(entry: entry)
                 .containerBackground(for: .widget) {
                     if let launch = entry.launch {
-                        if let weather = launch.weather, [.regular, .thick, .ultra].contains(weather.cloudThickness) {
-                            if weather.isDaylight {
-                                Color(hue: 0.58, saturation: 0.15, brightness: 0.74)
-                            } else {
-                                Color(hue: 0.62, saturation: 0.33, brightness: 0.24)
-                            }
+                        if let weather = launch.weather, weather.isOvercast {
+                            weather.overcastColor
                         } else {
-                            SkyView(date: launch.net, location: launch.location.coordinate, timezone_name: launch.timezone_name)
+                            SkyView(launch: launch)
                         }
                     } else {
                         Color.black
@@ -143,7 +162,7 @@ struct Rocketry_Widget: Widget {
                 }
         }
         .contentMarginsDisabled()
-        .supportedFamilies([.systemSmall])
+        .supportedFamilies([.systemSmall, .accessoryInline, .accessoryCircular, .accessoryRectangular])
         .configurationDisplayName("Upcoming Launch")
         .description("Keep track of the next space launch.")
     }
@@ -152,5 +171,11 @@ struct Rocketry_Widget: Widget {
 #Preview(as: .systemSmall) {
     Rocketry_Widget()
 } timeline: {
-    SimpleEntry(date: .now, launch: Launch.sampleLaunches.last!)
+    SimpleEntry(date: .now, launch: Launch.sampleLaunches.first)
+}
+
+#Preview(as: .accessoryRectangular) {
+    Rocketry_Widget()
+} timeline: {
+    SimpleEntry(date: .now, launch: Launch.sampleLaunches.first)
 }

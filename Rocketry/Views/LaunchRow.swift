@@ -6,26 +6,12 @@
 //
 
 import SwiftUI
-import Solar
 
 struct LaunchRow: View {
     var launch: Launch
     @AppStorage("usePadTimeZone") private var usePadTimeZone: Bool = false
-    
-    @AppStorage("cloudCoverFilterEnabledKey") private var cloudCoverFilterEnabled: Bool = true
-    @AppStorage("maxCloudCoverKey") private var maxCloudCover: Double = 25
-    @AppStorage("visibilityFilterEnabledKey") private var visibilityFilterEnabled: Bool = true
-    @AppStorage("minVisibilityKey") private var minVisibility: Double = 13
-    @AppStorage("precipitationFilterEnabledKey") private var precipitationFilterEnabled: Bool = true
-    @AppStorage("maxPrecipitationChanceKey") private var maxPrecipitationChance: Double = 5
-    var isGoodViewingConditions: Bool {
-        guard let weather = launch.weather else { return false }
-        if cloudCoverFilterEnabled, weather.cloudCover > (maxCloudCover / 100.0) { return false }
-        if visibilityFilterEnabled, weather.visibility < minVisibility { return false }
-        if precipitationFilterEnabled, weather.precipitationChance > (maxPrecipitationChance / 100.0) { return false }
-        return true
-    }
-    
+    private let viewingPreferences = ViewingPreferences()
+
     var shouldUseOverlayBlendMode: Bool {
         guard let weather = launch.weather else { return false }
         return !weather.isDaylight || [.none, .thin].contains(weather.cloudThickness)
@@ -37,60 +23,43 @@ struct LaunchRow: View {
                 Text(launch.mission.removingParenthesizedText())
                     .font(.system(size: 18, weight: .semibold))
                     .shadow(color: .black.opacity(0.7), radius: 2)
+                    .minimumScaleFactor(0.8)
                 Spacer()
-                if isGoodViewingConditions {
+                if viewingPreferences.isGoodToWatch(launch.weather) {
                     Image(systemName: "eye.fill")
                         .imageScale(.small)
+                        .accessibilityLabel("Good viewing conditions")
                 }
             }
             Group {
                 Text(launch.location.localityAndAdministrativeArea)
                 Text(launch.launch_service_provider)
                 Spacer()
-                FormattedDateView(date: launch.net, timeZone: usePadTimeZone
-                  ? TimeZone(identifier: launch.timezone_name) ?? .current
-                  : .current)
+                FormattedDateView(schedule: launch.schedule, timeZone: usePadTimeZone ? launch.timeZone : .current)
             }
             .font(.system(size: 14, weight: .medium))
             .opacity(shouldUseOverlayBlendMode ? 0.8 : 1)
         }
+        .lineLimit(1)
         .padding()
         .frame(height: 120)
-        .background(SmallWeatherAnimationView(launch: launch))
+        .background(WeatherAnimationView(launch: launch, isCompact: true))
         .cornerRadius(15)
     }
 }
 
 struct FormattedDateView: View {
-    let date: Date
+    let schedule: LaunchSchedule
     let timeZone: TimeZone
-
-    private static func dateFormatter(for timeZone: TimeZone) -> DateFormatter {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "MMMM d"
-        formatter.timeZone = timeZone
-        return formatter
-    }
-
-    private static func timeFormatter(for timeZone: TimeZone) -> DateFormatter {
-        let formatter = DateFormatter()
-        formatter.setLocalizedDateFormatFromTemplate("j:mm z")
-        formatter.timeZone = timeZone
-        return formatter
-    }
 
     var body: some View {
         HStack {
-            Text(Self.dateFormatter(for: timeZone).string(from: date))
+            Text(schedule.dateText(in: timeZone))
             Spacer()
-            let timeString = Self.timeFormatter(for: timeZone).string(from: date)
-            if let amPmRange = timeString.range(of: "AM") ?? timeString.range(of: "PM") {
-                let timeWithoutAmPm = timeString[..<amPmRange.lowerBound]
-                let amPm = timeString[amPmRange.lowerBound...]
-
-                Text(timeWithoutAmPm) +
-                Text(amPm)
-                    .font(.system(size: 12))
+            let timeString = schedule.timeText(in: timeZone)
+            if schedule.hasTime, let amPmRange = timeString.range(of: "AM") ?? timeString.range(of: "PM") {
+                let amPm = Text(timeString[amPmRange.lowerBound...]).font(.system(size: 12))
+                Text("\(String(timeString[..<amPmRange.lowerBound]))\(amPm)")
             } else {
                 Text(timeString)
             }
