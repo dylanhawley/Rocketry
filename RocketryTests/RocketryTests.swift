@@ -5,7 +5,6 @@
 
 import CoreLocation
 import SwiftData
-import UIKit
 import WeatherKit
 import XCTest
 @testable import Rocketry
@@ -296,31 +295,6 @@ final class WeatherSceneTests: XCTestCase {
         XCTAssertGreaterThan(scene(.thunderstorms).gloom, scene(.rain).gloom)
         XCTAssertGreaterThan(scene(.thunderstorms).lightning, 0)
         XCTAssertEqual(scene(.rain).lightning, 0)
-    }
-}
-
-final class StillWeatherTests: XCTestCase {
-    private func image(_ condition: WeatherCondition, cloudCover: Double = 0, hour: Double) -> UIImage? {
-        // The day starts at midnight in New York.
-        let date = Date(timeIntervalSince1970: 1_798_174_800 + hour * 3600)
-        let solarDay = SolarDay(
-            date: date, coordinate: CLLocationCoordinate2D(latitude: 28.56, longitude: -80.58),
-            timeZone: TimeZone(identifier: "America/New_York")!)
-        return StillWeather(solarDay: solarDay, scene: WeatherScene(condition: condition, cloudCover: cloudCover))
-            .image(size: CGSize(width: 40, height: 30))
-    }
-
-    func testDrawsTheSunStarsAndWeather() throws {
-        for (condition, hour) in [(WeatherCondition.clear, 12.0), (.clear, 0), (.rain, 12), (.blizzard, 0)] {
-            let image = try XCTUnwrap(image(condition, hour: hour))
-            XCTAssertEqual(image.size, CGSize(width: 40, height: 30))
-            XCTAssertEqual(image.cgImage?.width, 80)
-        }
-    }
-
-    func testClearTwilightHasNothingToDraw() {
-        // The sun rises at about 7:10 in late December.
-        XCTAssertNil(image(.clear, hour: 6.9))
     }
 }
 

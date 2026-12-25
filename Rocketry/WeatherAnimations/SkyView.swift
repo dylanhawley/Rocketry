@@ -95,9 +95,6 @@ struct SolarDay {
         return min(max((time - sunrise) / (sunset - sunrise), 0), 1)
     }
 
-    /// How far up the sky the sun is drawn, from the horizon at 0 to the top edge at 1. The top edge is 36 degrees up.
-    var sunHeight: Double { min(max(sunAltitude / 36, 0), 1.3) }
-
     /// Blends the colors of the stages to get the one for the time of launch.
     func color(_ colors: DayColors) -> RGB {
         let stops: [(time: Double, color: RGB)] = [
@@ -137,13 +134,6 @@ struct SkyView: View {
         let colors = [palette.skyTop, palette.skyMiddle, palette.skyBottom]
         guard isCompact && solarDay.isNight else { return colors }
         return colors.map { simd_max($0, [0.11, 0.12, 0.20]) }
-    }
-}
-
-extension Launch {
-    /// Gives each launch clouds of its own, which are the same everywhere it is shown.
-    var weatherSeed: Double {
-        Double(code.unicodeScalars.reduce(0) { ($0 * 31 + Int($1.value)) % 1000 }) / 100
     }
 }
 

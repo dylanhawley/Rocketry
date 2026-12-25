@@ -71,10 +71,6 @@
 		C0DE00000000000000000104 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000103 /* PrivacyInfo.xcprivacy */; };
 		A957710B2EF0000000C2C7F3 /* SkyTint.swift in Sources */ = {isa = PBXBuildFile; fileRef = A957710A2EF0000000C2C7F3 /* SkyTint.swift */; };
 		A957710C2EF0000000C2C7F3 /* SkyTint.swift in Sources */ = {isa = PBXBuildFile; fileRef = A957710A2EF0000000C2C7F3 /* SkyTint.swift */; };
-		A957710E2EF0000000C2C7F3 /* StillWeather.swift in Sources */ = {isa = PBXBuildFile; fileRef = A957710D2EF0000000C2C7F3 /* StillWeather.swift */; };
-		A957710F2EF0000000C2C7F3 /* StillWeather.swift in Sources */ = {isa = PBXBuildFile; fileRef = A957710D2EF0000000C2C7F3 /* StillWeather.swift */; };
-		A95771112EF0000000C2C7F3 /* Weather.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A95771102EF0000000C2C7F3 /* Weather.xcassets */; };
-		A95771122EF0000000C2C7F3 /* Weather.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A95771102EF0000000C2C7F3 /* Weather.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -163,8 +159,6 @@
 		C0DE00000000000000000101 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		C0DE00000000000000000103 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A957710A2EF0000000C2C7F3 /* SkyTint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkyTint.swift; sourceTree = "<group>"; };
-		A957710D2EF0000000C2C7F3 /* StillWeather.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StillWeather.swift; sourceTree = "<group>"; };
-		A95771102EF0000000C2C7F3 /* Weather.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Weather.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -203,8 +197,6 @@
 				A95770002EF0000000C2C7F3 /* WeatherScene.swift */,
 				A95770032EF0000000C2C7F3 /* Weather.metal */,
 				A957710A2EF0000000C2C7F3 /* SkyTint.swift */,
-				A957710D2EF0000000C2C7F3 /* StillWeather.swift */,
-				A95771102EF0000000C2C7F3 /* Weather.xcassets */,
 				A95762922CCDF8CA00C2C7F3 /* Star.swift */,
 				A95762982CCDF9B900C2C7F3 /* StarsView.swift */,
 				A957629A2CCDF9DF00C2C7F3 /* Meteor.swift */,
@@ -437,7 +429,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				FC7EA8B22ADE199C0072BB8F /* Preview Assets.xcassets in Resources */,
-				A95771112EF0000000C2C7F3 /* Weather.xcassets in Resources */,
 				FC7EA8AF2ADE199C0072BB8F /* Assets.xcassets in Resources */,
 				C0DE00000000000000000102 /* PrivacyInfo.xcprivacy in Resources */,
 			);
@@ -447,7 +438,6 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A95771122EF0000000C2C7F3 /* Weather.xcassets in Resources */,
 				FC7EA8CC2ADE23670072BB8F /* Assets.xcassets in Resources */,
 				C0DE00000000000000000104 /* PrivacyInfo.xcprivacy in Resources */,
 			);
@@ -481,7 +471,6 @@
 				A96770472CF7D92B00791EBE /* WeatherAnimationView.swift in Sources */,
 				A957627A2CC6CBC800C2C7F3 /* SkyView.swift in Sources */,
 				A957710B2EF0000000C2C7F3 /* SkyTint.swift in Sources */,
-				A957710E2EF0000000C2C7F3 /* StillWeather.swift in Sources */,
 				A95770012EF0000000C2C7F3 /* WeatherScene.swift in Sources */,
 				A95770042EF0000000C2C7F3 /* Weather.metal in Sources */,
 				A9A70C082D23CB100084511C /* AcknowledgementsView.swift in Sources */,
@@ -510,7 +499,6 @@
 				C0DE00000000000000000003 /* AppSettings.swift in Sources */,
 				A957627B2CC6CBC800C2C7F3 /* SkyView.swift in Sources */,
 				A957710C2EF0000000C2C7F3 /* SkyTint.swift in Sources */,
-				A957710F2EF0000000C2C7F3 /* StillWeather.swift in Sources */,
 				A95770022EF0000000C2C7F3 /* WeatherScene.swift in Sources */,
 				A9A70BFF2D21BF340084511C /* ViewingPreferences.swift in Sources */,
 				A9F1E2A82CA283F80048BC1A /* PreviewSampleData.swift in Sources */,

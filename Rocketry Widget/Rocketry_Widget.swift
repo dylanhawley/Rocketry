@@ -30,17 +30,9 @@ struct Provider: TimelineProvider {
         SimpleEntry(date: .now, launch: nil)
     }
 
-    /// Only the Home Screen shows the sky.
-    @MainActor
-    private func weatherImage(for launch: Launch?, in context: Context) -> UIImage? {
-        guard context.family == .systemSmall, let launch else { return nil }
-        return StillWeather(launch: launch)?.image(size: context.displaySize)
-    }
-
     func getSnapshot(in context: Context, completion: @escaping @Sendable (SimpleEntry) -> Void) {
         Task { @MainActor in
-            let launch = nextLaunch()
-            completion(SimpleEntry(date: .now, launch: launch, weatherImage: weatherImage(for: launch, in: context)))
+            completion(SimpleEntry(date: .now, launch: nextLaunch()))
         }
     }
 
@@ -54,12 +46,9 @@ struct Provider: TimelineProvider {
             let now = Date.now
             let launch = nextLaunch(after: now)
             let timeline = WidgetTimeline(now: now, net: launch?.net)
-            let weatherImage = weatherImage(for: launch, in: context)
-            var entries = timeline.dates.map { SimpleEntry(date: $0, launch: launch, weatherImage: weatherImage) }
+            var entries = timeline.dates.map { SimpleEntry(date: $0, launch: launch) }
             if let launch, timeline.end == launch.net {
-                let following = nextLaunch(after: launch.net)
-                entries.append(SimpleEntry(
-                    date: launch.net, launch: following, weatherImage: self.weatherImage(for: following, in: context)))
+                entries.append(SimpleEntry(date: launch.net, launch: nextLaunch(after: launch.net)))
             }
             completion(Timeline(entries: entries, policy: .after(timeline.end)))
         }
@@ -69,8 +58,6 @@ struct Provider: TimelineProvider {
 struct SimpleEntry: TimelineEntry {
     let date: Date
     let launch: Launch?
-    /// The sun, clouds, rain and so on, drawn once and shared by the entries of a launch.
-    var weatherImage: UIImage?
 }
 
 struct Rocketry_WidgetEntryView: View {
@@ -185,11 +172,6 @@ struct Rocketry_Widget: Widget {
                 .containerBackground(for: .widget) {
                     if let launch = entry.launch {
                         SkyView(launch: launch, isCompact: true)
-                            .overlay {
-                                if let image = entry.weatherImage {
-                                    Image(uiImage: image).resizable()
-                                }
-                            }
                             .overlay {
                                 if launch.schedule.hasTime {
                                     // Keeps the date readable on a bright sky.
