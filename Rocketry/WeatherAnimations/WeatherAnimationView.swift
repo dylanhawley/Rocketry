@@ -28,7 +28,7 @@ struct WeatherAnimationView: View {
         ZStack {
             SkyView(solarDay: solarDay, scene: scene, isCompact: isCompact)
             if solarDay.isNight && scene.clearness > 0.05 {
-                StarsView().opacity(scene.clearness)
+                StarsView(seed: seed, isCompact: isCompact).opacity(scene.clearness)
             }
             // The shader draws only what moves. A clear night has nothing but stars.
             if solarDay.isSunUp || scene != .clear {
@@ -38,22 +38,29 @@ struct WeatherAnimationView: View {
     }
 
     private var weather: some View {
-        GeometryReader { proxy in
+        // Only the time changes from frame to frame, so the rest is worked out once.
+        let palette = WeatherPalette(scene: scene, solarDay: solarDay)
+        let noise = Image(decorative: "noise")
+
+        return GeometryReader { proxy in
             TimelineView(.animation(minimumInterval: frameInterval, paused: reduceMotion)) { timeline in
                 Rectangle()
-                    .colorEffect(shader(size: proxy.size, time: timeline.date.timeIntervalSince(Self.start)))
+                    .colorEffect(shader(
+                        size: proxy.size, time: timeline.date.timeIntervalSince(Self.start),
+                        palette: palette, noise: noise))
             }
         }
         .accessibilityHidden(true)
     }
 
     /// Clouds drift slowly enough for half the frame rate that rain needs.
+    /// In a clear sky only the sun's rays change, too slowly to see the steps.
     private var frameInterval: Double {
-        scene.rain + scene.snow + scene.hail > 0 ? 1.0 / 60 : 1.0 / 30
+        if scene.rain + scene.snow + scene.hail > 0 { return 1.0 / 60 }
+        return scene.cloudCover + scene.haze > 0 ? 1.0 / 30 : 1.0 / 10
     }
 
-    private func shader(size: CGSize, time: Double) -> Shader {
-        let palette = WeatherPalette(scene: scene, solarDay: solarDay)
+    private func shader(size: CGSize, time: Double, palette: WeatherPalette, noise: Image) -> Shader {
         let sun = sunPosition(in: size)
         let canFlash = !reduceMotion && !dimFlashingLights
 
@@ -71,7 +78,7 @@ struct WeatherAnimationView: View {
             .color(Color(palette.haze)),
             .float(scene.haze),
             .float(isCompact ? 0.6 : 1),
-            .image(Image(decorative: "noise"))
+            .image(noise)
         )
     }
 

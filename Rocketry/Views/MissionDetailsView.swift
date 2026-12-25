@@ -66,7 +66,3 @@ private extension MissionStatus {
         UIImage(systemName: iconName) != nil ? Image(systemName: iconName) : Image(iconName)
     }
 }
-
-//#Preview {
-//    MissionDetailsView()
-//}

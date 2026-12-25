@@ -25,7 +25,18 @@ struct LaunchDetailed: Decodable {
         let url: String
     }
 
+    @MainActor private static var recent: [String: (launch: LaunchDetailed, loaded: Date)] = [:]
+
+    /// Loads a launch, or reuses the last response for five minutes. The service allows 15 requests an hour.
+    @MainActor
     static func fetch(code: String) async throws -> LaunchDetailed {
+        if let known = recent[code], abs(known.loaded.timeIntervalSinceNow) < 5 * 60 { return known.launch }
+        let launch = try await download(code: code)
+        recent[code] = (launch, .now)
+        return launch
+    }
+
+    private static func download(code: String) async throws -> LaunchDetailed {
         let url = LaunchResultCollection.baseURL.appending(path: "\(code)/", directoryHint: .isDirectory)
         let (data, response) = try await URLSession.shared.data(from: url)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else {
