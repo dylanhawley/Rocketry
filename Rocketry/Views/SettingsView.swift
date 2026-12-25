@@ -13,12 +13,6 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-//                Section {
-//                    NavigationLink(destination: SubscriptionView()) {
-//                        Label("Appearance", systemImage: "square.filled.on.square")
-//                    }
-//                }
-                
                 Section {
                     NavigationLink(destination: GoodToWatchSettingsView()) {
                         Label("Good to Watch Conditions", systemImage: "eye.fill")
@@ -26,9 +20,6 @@ struct SettingsView: View {
                 }
                 
                 Section(header: Text("Information")) {
-//                    NavigationLink(destination: HelpView()) {
-//                        Label("Help", systemImage: "questionmark.circle")
-//                    }
                     NavigationLink(destination: AcknowledgementsView()) {
                         Label("Acknowledgements", systemImage: "document")
                     }
@@ -37,11 +28,6 @@ struct SettingsView: View {
                     }
                 }
                 
-//                Section(header: Text("Support our costs")) {
-//                    NavigationLink(destination: SubscriptionView()) {
-//                        Label("Subscription", systemImage: "star.fill")
-//                    }
-//                }
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
@@ -57,13 +43,6 @@ struct SettingsView: View {
     }
 }
 
-//struct SubscriptionView: View {
-//    var body: some View {
-//        Text("Subscription View")
-//            .navigationTitle("Subscription")
-//            .navigationBarTitleDisplayMode(.inline)
-//    }
-//}
 
 struct GoodToWatchSettingsView: View {
     @AppStorage("cloudCoverFilterEnabledKey") private var cloudCoverFilterEnabled: Bool = true

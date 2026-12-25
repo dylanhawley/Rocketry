@@ -13,7 +13,6 @@
 		A935DA4D2CDAA9D1006C8224 /* WeatherModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A935DA4B2CDAA9D1006C8224 /* WeatherModel.swift */; };
 		A935DA502CDDAE79006C8224 /* LaunchDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A935DA4F2CDDAE79006C8224 /* LaunchDetailView.swift */; };
 		A935DA5E2CE6F67C006C8224 /* AttributionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A935DA5D2CE6F67C006C8224 /* AttributionView.swift */; };
-		A935DA602CE6F6A4006C8224 /* WeatherManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A935DA5F2CE6F6A4006C8224 /* WeatherManager.swift */; };
 		A935DA652CE814B2006C8224 /* PadMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A935DA642CE814B2006C8224 /* PadMapView.swift */; };
 		A957627A2CC6CBC800C2C7F3 /* SkyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A95762792CC6CBC800C2C7F3 /* SkyView.swift */; };
 		A95770012EF0000000C2C7F3 /* WeatherScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = A95770002EF0000000C2C7F3 /* WeatherScene.swift */; };
@@ -23,18 +22,15 @@
 		A957628D2CC787C800C2C7F3 /* Solar in Frameworks */ = {isa = PBXBuildFile; productRef = A957628C2CC787C800C2C7F3 /* Solar */; };
 		A957628F2CC787D000C2C7F3 /* Solar in Frameworks */ = {isa = PBXBuildFile; productRef = A957628E2CC787D000C2C7F3 /* Solar */; };
 		A95762932CCDF8CA00C2C7F3 /* Star.swift in Sources */ = {isa = PBXBuildFile; fileRef = A95762922CCDF8CA00C2C7F3 /* Star.swift */; };
-		A95762952CCDF94100C2C7F3 /* StarField.swift in Sources */ = {isa = PBXBuildFile; fileRef = A95762942CCDF94100C2C7F3 /* StarField.swift */; };
 		A95762992CCDF9B900C2C7F3 /* StarsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A95762982CCDF9B900C2C7F3 /* StarsView.swift */; };
 		A957629B2CCDF9DF00C2C7F3 /* Meteor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A957629A2CCDF9DF00C2C7F3 /* Meteor.swift */; };
 		A957629D2CCDFA1300C2C7F3 /* MeteorShower.swift in Sources */ = {isa = PBXBuildFile; fileRef = A957629C2CCDFA1300C2C7F3 /* MeteorShower.swift */; };
 		A96770432CF6D05A00791EBE /* ConditionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A96770422CF6D05A00791EBE /* ConditionsView.swift */; };
-		A96770452CF6D9FF00791EBE /* RangedProgressView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A96770442CF6D9FF00791EBE /* RangedProgressView.swift */; };
 		A96770472CF7D92B00791EBE /* WeatherAnimationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A96770462CF7D92B00791EBE /* WeatherAnimationView.swift */; };
 		A967704B2CFE6EA600791EBE /* MissionDetailsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A967704A2CFE6EA600791EBE /* MissionDetailsView.swift */; };
 		A967704D2D02A14D00791EBE /* LaunchDetailed.swift in Sources */ = {isa = PBXBuildFile; fileRef = A967704C2D02A14D00791EBE /* LaunchDetailed.swift */; };
 		A967704E2D02A14D00791EBE /* LaunchDetailed.swift in Sources */ = {isa = PBXBuildFile; fileRef = A967704C2D02A14D00791EBE /* LaunchDetailed.swift */; };
 		A967712A2D07F72A00791EBE /* LivestreamView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A96771292D07F72A00791EBE /* LivestreamView.swift */; };
-		A96B0A592D0BE9730068E7C4 /* Rocketry_WidgetTimer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A96B0A582D0BE9730068E7C4 /* Rocketry_WidgetTimer.swift */; };
 		A96CAC8B2C3751DF001AC10B /* Launch.swift in Sources */ = {isa = PBXBuildFile; fileRef = A96CAC8A2C3751DF001AC10B /* Launch.swift */; };
 		A9A70BF02D111E440084511C /* GoodToWatchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9A70BEF2D111E440084511C /* GoodToWatchView.swift */; };
 		A9A70BF62D1E60670084511C /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9A70BF52D1E60670084511C /* SettingsView.swift */; };
@@ -59,9 +55,7 @@
 		FC7EA8BF2ADE23640072BB8F /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FC7EA8BE2ADE23630072BB8F /* WidgetKit.framework */; };
 		FC7EA8C12ADE23640072BB8F /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FC7EA8C02ADE23640072BB8F /* SwiftUI.framework */; };
 		FC7EA8C42ADE23640072BB8F /* Rocketry_WidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC7EA8C32ADE23640072BB8F /* Rocketry_WidgetBundle.swift */; };
-		FC7EA8C62ADE23640072BB8F /* Rocketry_WidgetLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC7EA8C52ADE23640072BB8F /* Rocketry_WidgetLiveActivity.swift */; };
 		FC7EA8C82ADE23640072BB8F /* Rocketry_Widget.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC7EA8C72ADE23640072BB8F /* Rocketry_Widget.swift */; };
-		FC7EA8CA2ADE23640072BB8F /* AppIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC7EA8C92ADE23640072BB8F /* AppIntent.swift */; };
 		FC7EA8CC2ADE23670072BB8F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = FC7EA8CB2ADE23670072BB8F /* Assets.xcassets */; };
 		FC7EA8D02ADE23670072BB8F /* Rocketry Widget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = FC7EA8BC2ADE23630072BB8F /* Rocketry Widget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		C0DE00000000000000000002 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000001 /* AppSettings.swift */; };
@@ -114,23 +108,19 @@
 		A935DA4B2CDAA9D1006C8224 /* WeatherModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherModel.swift; sourceTree = "<group>"; };
 		A935DA4F2CDDAE79006C8224 /* LaunchDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchDetailView.swift; sourceTree = "<group>"; };
 		A935DA5D2CE6F67C006C8224 /* AttributionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttributionView.swift; sourceTree = "<group>"; };
-		A935DA5F2CE6F6A4006C8224 /* WeatherManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherManager.swift; sourceTree = "<group>"; };
 		A935DA642CE814B2006C8224 /* PadMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadMapView.swift; sourceTree = "<group>"; };
 		A95762792CC6CBC800C2C7F3 /* SkyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkyView.swift; sourceTree = "<group>"; };
 		A95770002EF0000000C2C7F3 /* WeatherScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherScene.swift; sourceTree = "<group>"; };
 		A95770032EF0000000C2C7F3 /* Weather.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = Weather.metal; sourceTree = "<group>"; };
 		A95762922CCDF8CA00C2C7F3 /* Star.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Star.swift; sourceTree = "<group>"; };
-		A95762942CCDF94100C2C7F3 /* StarField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarField.swift; sourceTree = "<group>"; };
 		A95762982CCDF9B900C2C7F3 /* StarsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarsView.swift; sourceTree = "<group>"; };
 		A957629A2CCDF9DF00C2C7F3 /* Meteor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Meteor.swift; sourceTree = "<group>"; };
 		A957629C2CCDFA1300C2C7F3 /* MeteorShower.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeteorShower.swift; sourceTree = "<group>"; };
 		A96770422CF6D05A00791EBE /* ConditionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConditionsView.swift; sourceTree = "<group>"; };
-		A96770442CF6D9FF00791EBE /* RangedProgressView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RangedProgressView.swift; sourceTree = "<group>"; };
 		A96770462CF7D92B00791EBE /* WeatherAnimationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherAnimationView.swift; sourceTree = "<group>"; };
 		A967704A2CFE6EA600791EBE /* MissionDetailsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MissionDetailsView.swift; sourceTree = "<group>"; };
 		A967704C2D02A14D00791EBE /* LaunchDetailed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchDetailed.swift; sourceTree = "<group>"; };
 		A96771292D07F72A00791EBE /* LivestreamView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivestreamView.swift; sourceTree = "<group>"; };
-		A96B0A582D0BE9730068E7C4 /* Rocketry_WidgetTimer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Rocketry_WidgetTimer.swift; sourceTree = "<group>"; };
 		A96CAC8A2C3751DF001AC10B /* Launch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Launch.swift; sourceTree = "<group>"; };
 		A9A70BEF2D111E440084511C /* GoodToWatchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoodToWatchView.swift; sourceTree = "<group>"; };
 		A9A70BF52D1E60670084511C /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
@@ -153,9 +143,7 @@
 		FC7EA8BE2ADE23630072BB8F /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		FC7EA8C02ADE23640072BB8F /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		FC7EA8C32ADE23640072BB8F /* Rocketry_WidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Rocketry_WidgetBundle.swift; sourceTree = "<group>"; };
-		FC7EA8C52ADE23640072BB8F /* Rocketry_WidgetLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Rocketry_WidgetLiveActivity.swift; sourceTree = "<group>"; };
 		FC7EA8C72ADE23640072BB8F /* Rocketry_Widget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Rocketry_Widget.swift; sourceTree = "<group>"; };
-		FC7EA8C92ADE23640072BB8F /* AppIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIntent.swift; sourceTree = "<group>"; };
 		FC7EA8CB2ADE23670072BB8F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		FC7EA8CD2ADE23670072BB8F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		FC8B49EF2AE5E47E00C1B17A /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
@@ -206,7 +194,6 @@
 				A95770002EF0000000C2C7F3 /* WeatherScene.swift */,
 				A95770032EF0000000C2C7F3 /* Weather.metal */,
 				A95762922CCDF8CA00C2C7F3 /* Star.swift */,
-				A95762942CCDF94100C2C7F3 /* StarField.swift */,
 				A95762982CCDF9B900C2C7F3 /* StarsView.swift */,
 				A957629A2CCDF9DF00C2C7F3 /* Meteor.swift */,
 				A957629C2CCDFA1300C2C7F3 /* MeteorShower.swift */,
@@ -224,7 +211,6 @@
 				A935DA5D2CE6F67C006C8224 /* AttributionView.swift */,
 				A935DA642CE814B2006C8224 /* PadMapView.swift */,
 				A96770422CF6D05A00791EBE /* ConditionsView.swift */,
-				A96770442CF6D9FF00791EBE /* RangedProgressView.swift */,
 				A967704A2CFE6EA600791EBE /* MissionDetailsView.swift */,
 				A96771292D07F72A00791EBE /* LivestreamView.swift */,
 				A9A70BEF2D111E440084511C /* GoodToWatchView.swift */,
@@ -288,7 +274,6 @@
 				A9F2F5782C7D9770007A4A11 /* Views */,
 				FC7EA8AE2ADE199C0072BB8F /* Assets.xcassets */,
 				FC7EA8B02ADE199C0072BB8F /* Preview Content */,
-				A935DA5F2CE6F6A4006C8224 /* WeatherManager.swift */,
 			);
 			path = Rocketry;
 			sourceTree = "<group>";
@@ -317,10 +302,7 @@
 			children = (
 				A9F1E2AA2CA6A9ED0048BC1A /* Rocketry Widget.entitlements */,
 				FC7EA8C32ADE23640072BB8F /* Rocketry_WidgetBundle.swift */,
-				FC7EA8C52ADE23640072BB8F /* Rocketry_WidgetLiveActivity.swift */,
 				FC7EA8C72ADE23640072BB8F /* Rocketry_Widget.swift */,
-				A96B0A582D0BE9730068E7C4 /* Rocketry_WidgetTimer.swift */,
-				FC7EA8C92ADE23640072BB8F /* AppIntent.swift */,
 				FC7EA8CB2ADE23670072BB8F /* Assets.xcassets */,
 				FC7EA8CD2ADE23670072BB8F /* Info.plist */,
 				C0DE00000000000000000103 /* PrivacyInfo.xcprivacy */,
@@ -476,16 +458,13 @@
 				A95762932CCDF8CA00C2C7F3 /* Star.swift in Sources */,
 				A967712A2D07F72A00791EBE /* LivestreamView.swift in Sources */,
 				A9A70BFE2D21BF340084511C /* ViewingPreferences.swift in Sources */,
-				A95762952CCDF94100C2C7F3 /* StarField.swift in Sources */,
 				A9F2F57C2C7D9C45007A4A11 /* LaunchRow.swift in Sources */,
 				A96CAC8B2C3751DF001AC10B /* Launch.swift in Sources */,
 				FC7EA8AD2ADE19990072BB8F /* ContentView.swift in Sources */,
-				A935DA602CE6F6A4006C8224 /* WeatherManager.swift in Sources */,
 				A935DA502CDDAE79006C8224 /* LaunchDetailView.swift in Sources */,
 				A96770432CF6D05A00791EBE /* ConditionsView.swift in Sources */,
 				A92D4B3C2C3E5B7700DA7E2C /* Location.swift in Sources */,
 				A96770472CF7D92B00791EBE /* WeatherAnimationView.swift in Sources */,
-				A96770452CF6D9FF00791EBE /* RangedProgressView.swift in Sources */,
 				A957627A2CC6CBC800C2C7F3 /* SkyView.swift in Sources */,
 				A95770012EF0000000C2C7F3 /* WeatherScene.swift in Sources */,
 				A95770042EF0000000C2C7F3 /* Weather.metal in Sources */,
@@ -519,13 +498,10 @@
 				A9F1E2A82CA283F80048BC1A /* PreviewSampleData.swift in Sources */,
 				FC7EA8C82ADE23640072BB8F /* Rocketry_Widget.swift in Sources */,
 				FC349A682AF0ACD100278E0A /* LaunchResultCollection.swift in Sources */,
-				FC7EA8CA2ADE23640072BB8F /* AppIntent.swift in Sources */,
 				FC7EA8C42ADE23640072BB8F /* Rocketry_WidgetBundle.swift in Sources */,
 				A967704E2D02A14D00791EBE /* LaunchDetailed.swift in Sources */,
 				A935DA4D2CDAA9D1006C8224 /* WeatherModel.swift in Sources */,
-				A96B0A592D0BE9730068E7C4 /* Rocketry_WidgetTimer.swift in Sources */,
 				A9F1E2A42CA27F830048BC1A /* Launch.swift in Sources */,
-				FC7EA8C62ADE23640072BB8F /* Rocketry_WidgetLiveActivity.swift in Sources */,
 				A9F1E2A52CA27F8C0048BC1A /* Location.swift in Sources */,
 				A9D0243C2CAFBDCF001902E7 /* Launch+ResultCollection.swift in Sources */,
 			);

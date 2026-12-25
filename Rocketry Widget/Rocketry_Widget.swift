@@ -40,7 +40,7 @@ struct Provider: TimelineProvider {
         Task { @MainActor in
             // Keeps the widget current when the app has not been opened for a while.
             if let modelContext = Self.container?.mainContext {
-                try? await LaunchResultCollection.refresh(modelContext: modelContext, minimumInterval: 2 * 60 * 60)
+                _ = try? await LaunchResultCollection.refresh(modelContext: modelContext, minimumInterval: 2 * 60 * 60)
             }
 
             let now = Date.now

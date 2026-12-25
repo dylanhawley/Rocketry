@@ -43,7 +43,3 @@ struct LivestreamView: View {
         .infoCard()
     }
 }
-
-//#Preview {
-//    LivestreamView()
-//}

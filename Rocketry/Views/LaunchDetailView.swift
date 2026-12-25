@@ -5,6 +5,7 @@
 //  Created by Dylan Hawley on 11/7/24.
 //
 
+import OSLog
 import SwiftUI
 
 struct LaunchDetailView: View {
@@ -66,7 +67,8 @@ struct LaunchDetailView: View {
         do {
             detailedLaunch = try await LaunchDetailed.fetch(code: launch.code)
         } catch {
-            print("Failed to fetch or decode detailed launch data: \(error)")
+            Logger(subsystem: "com.dhawley.Rocketry", category: "details")
+                .error("Details for \(launch.code): \(error.localizedDescription)")
         }
     }
 }

@@ -60,6 +60,12 @@ final class LaunchReminders {
                 await schedule(launch)
             }
         }
+        // Withdrawn launches are deleted, and their reminders go with them.
+        if !launches.isEmpty {
+            let withdrawn = codes.subtracting(launches.map(\.code))
+            center.removePendingNotificationRequests(withIdentifiers: withdrawn.map(identifier))
+            codes.subtract(withdrawn)
+        }
         save()
     }
 

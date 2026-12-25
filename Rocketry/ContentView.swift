@@ -83,7 +83,8 @@ struct ContentView: View {
             )
         }
         do {
-            try await work.value
+            // The widgets read the same saved launches, so they only change after a download.
+            if try await work.value { WidgetCenter.shared.reloadAllTimelines() }
             refreshError = nil
         } catch {
             refreshError = error.localizedDescription
@@ -92,7 +93,6 @@ struct ContentView: View {
         if let launches = try? context.fetch(FetchDescriptor<Launch>()) {
             await LaunchReminders.shared.sync(with: launches)
         }
-        WidgetCenter.shared.reloadAllTimelines()
     }
 }
 
