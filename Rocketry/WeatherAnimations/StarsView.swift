@@ -71,8 +71,8 @@ struct StarsView: View {
 
         var visible: [(path: Path, star: Star, phase: Double, index: Int, canBloom: Bool)] = []
         for (index, star) in Star.all.enumerated() {
-            // Moving the stars up or down as well gives each list row a different part of the sky.
-            let y = (star.y + seed * 60).truncatingRemainder(dividingBy: Star.fieldHeight)
+            // Moving every star up or down by its own amount keeps list rows from showing the same group of stars.
+            let y = (star.y + seed * Double(60 + index)).truncatingRemainder(dividingBy: Star.fieldHeight)
             guard y < size.height else { continue }
             var x = (star.x + shift).truncatingRemainder(dividingBy: Star.fieldWidth)
             if x < 0 { x += Star.fieldWidth }
