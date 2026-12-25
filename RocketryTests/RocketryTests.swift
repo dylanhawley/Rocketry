@@ -254,22 +254,12 @@ final class SolarDayTests: XCTestCase {
         XCTAssertEqual(sunset.time, sunset.sunset, accuracy: 3.0 / (24 * 60))
     }
 
-    func testLaunchWithoutATimeGetsADaytimeSky() throws {
-        // The fixture's pad is in New Zealand, where this is 1 AM.
+    func testLaunchWithoutATimeHasNoTimeOfDay() throws {
         let result = try XCTUnwrap(LaunchResultCollection.decode(page([launchJSON(id: "a")])).results.first)
         let launch = Launch(from: result)
-        launch.net = ISO8601DateFormatter().date(from: "2026-12-24T12:00:00Z")!
-        launch.weather = WeatherModel(
-            cloudCover: 1, condition: .rain, symbolName: "cloud.rain", humidity: 0, isDaylight: false,
-            precipitationChance: 1, temperature: 20, apparentTemperature: 20, uvIndex: 0, visibility: 30_000)
-
+        XCTAssertNotNil(SolarDay(launch: launch))
         launch.net_precision = .month
-        XCTAssertTrue(SolarDay(launch: launch).isSunUp)
-        XCTAssertEqual(WeatherScene(launch: launch), .clear)
-
-        launch.net_precision = .minute
-        XCTAssertTrue(SolarDay(launch: launch).isNight)
-        XCTAssertGreaterThan(WeatherScene(launch: launch).rain, 0)
+        XCTAssertNil(SolarDay(launch: launch))
     }
 
     func testSummerNightThatNeverGetsFullyDark() {

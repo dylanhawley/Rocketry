@@ -11,7 +11,8 @@ import WeatherKit
 
 /// The sky at launch time, with moving clouds, rain, snow and lightning to match the forecast.
 struct WeatherAnimationView: View {
-    let solarDay: SolarDay
+    /// The sky is plain and still without one.
+    let solarDay: SolarDay?
     let scene: WeatherScene
     /// Gives each launch clouds of its own. A launch looks the same in the list and on its page.
     var seed = 0.0
@@ -27,17 +28,19 @@ struct WeatherAnimationView: View {
     var body: some View {
         ZStack {
             SkyView(solarDay: solarDay, scene: scene, isCompact: isCompact)
-            if solarDay.isNight && scene.clearness > 0.05 {
-                StarsView(seed: seed, isCompact: isCompact).opacity(scene.clearness)
-            }
-            // The shader draws only what moves. A clear night has nothing but stars.
-            if solarDay.isSunUp || scene != .clear {
-                weather
+            if let solarDay {
+                if solarDay.isNight && scene.clearness > 0.05 {
+                    StarsView(seed: seed, isCompact: isCompact).opacity(scene.clearness)
+                }
+                // The shader draws only what moves. A clear night has nothing but stars.
+                if solarDay.isSunUp || scene != .clear {
+                    weather(on: solarDay)
+                }
             }
         }
     }
 
-    private var weather: some View {
+    private func weather(on solarDay: SolarDay) -> some View {
         // Only the time changes from frame to frame, so the rest is worked out once.
         let palette = WeatherPalette(scene: scene, solarDay: solarDay)
         let noise = Image(decorative: "noise")
@@ -47,7 +50,7 @@ struct WeatherAnimationView: View {
                 Rectangle()
                     .colorEffect(shader(
                         size: proxy.size, time: timeline.date.timeIntervalSince(Self.start),
-                        palette: palette, noise: noise))
+                        solarDay: solarDay, palette: palette, noise: noise))
             }
         }
         .accessibilityHidden(true)
@@ -60,8 +63,8 @@ struct WeatherAnimationView: View {
         return scene.cloudCover + scene.haze > 0 ? 1.0 / 30 : 1.0 / 10
     }
 
-    private func shader(size: CGSize, time: Double, palette: WeatherPalette, noise: Image) -> Shader {
-        let sun = sunPosition(in: size)
+    private func shader(size: CGSize, time: Double, solarDay: SolarDay, palette: WeatherPalette, noise: Image) -> Shader {
+        let sun = sunPosition(on: solarDay, in: size)
         let canFlash = !reduceMotion && !dimFlashingLights
 
         return ShaderLibrary.weather(
@@ -85,7 +88,7 @@ struct WeatherAnimationView: View {
     /// The sun moves to the right during the day, on the right side so that it stays clear of the title.
     ///
     /// Its height is the real one. The top edge is 36 degrees up, so a summer noon shows only the glow.
-    private func sunPosition(in size: CGSize) -> CGPoint {
+    private func sunPosition(on solarDay: SolarDay, in size: CGSize) -> CGPoint {
         let height = min(max(solarDay.sunAltitude / 36, 0), 1.3)
         return CGPoint(
             x: size.width * (isCompact ? 0.76 + 0.10 * solarDay.sunProgress : 0.58 + 0.32 * solarDay.sunProgress),
@@ -106,7 +109,7 @@ extension WeatherAnimationView {
     init(launch: Launch, isCompact: Bool = false) {
         self.init(
             solarDay: SolarDay(launch: launch),
-            scene: WeatherScene(launch: launch),
+            scene: WeatherScene(weather: launch.weather),
             seed: Double(launch.code.unicodeScalars.reduce(0) { ($0 * 31 + Int($1.value)) % 1000 }) / 100,
             isCompact: isCompact
         )

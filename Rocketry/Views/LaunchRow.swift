@@ -12,11 +12,6 @@ struct LaunchRow: View {
     @AppStorage("usePadTimeZone") private var usePadTimeZone: Bool = false
     private let viewingPreferences = ViewingPreferences()
 
-    var shouldUseOverlayBlendMode: Bool {
-        guard let weather = launch.weather else { return false }
-        return !weather.isDaylight || weather.cloudCover < 0.375
-    }
-
     var body: some View {
         VStack(alignment: .leading) {
             HStack {
@@ -32,14 +27,14 @@ struct LaunchRow: View {
                 }
             }
             Group {
-                Text(launch.location.localityAndAdministrativeArea)
-                Text(launch.launch_service_provider)
+                Text(launch.location.localityAndAdministrativeArea).skyTinted()
+                Text(launch.launch_service_provider).skyTinted()
                 Spacer()
-                FormattedDateView(schedule: launch.schedule, timeZone: usePadTimeZone ? launch.timeZone : .current)
+                FormattedDateView(
+                    schedule: launch.schedule, timeZone: usePadTimeZone ? launch.timeZone : .current,
+                    isDateSkyTinted: true)
             }
             .font(.system(size: 14, weight: .medium))
-            .shadow(color: .black.opacity(0.5), radius: 2)
-            .opacity(shouldUseOverlayBlendMode ? 0.8 : 1)
         }
         .lineLimit(1)
         .padding()
@@ -52,19 +47,36 @@ struct LaunchRow: View {
 struct FormattedDateView: View {
     let schedule: LaunchSchedule
     let timeZone: TimeZone
+    var isDateSkyTinted = false
 
     var body: some View {
         HStack {
-            Text(schedule.dateText(in: timeZone))
+            if isDateSkyTinted {
+                Text(schedule.dateText(in: timeZone)).skyTinted()
+            } else {
+                Text(schedule.dateText(in: timeZone))
+            }
             Spacer()
             let timeString = schedule.timeText(in: timeZone)
+            let shadow = Color.black.opacity(isDateSkyTinted ? 0.5 : 0)
             if schedule.hasTime, let amPmRange = timeString.range(of: "AM") ?? timeString.range(of: "PM") {
                 let amPm = Text(timeString[amPmRange.lowerBound...]).font(.system(size: 12))
-                Text("\(String(timeString[..<amPmRange.lowerBound]))\(amPm)")
+                Text("\(String(timeString[..<amPmRange.lowerBound]))\(amPm)").shadow(color: shadow, radius: 2)
             } else {
-                Text(timeString)
+                Text(timeString).shadow(color: shadow, radius: 2)
             }
         }
+    }
+}
+
+private extension Text {
+    /// Brightens the sky behind the text instead of covering it, like the secondary text in Apple Weather.
+    /// It turns pale blue on a blue sky and gray on a dark one.
+    func skyTinted() -> some View {
+        foregroundStyle(Color(red: 235 / 255, green: 235 / 255, blue: 245 / 255).opacity(0.6))
+            .blendMode(.plusLighter)
+            // A shadow would be brightened away with the text, so this blurred copy darkens the sky instead.
+            .background { foregroundStyle(.black.opacity(0.5)).blur(radius: 2).accessibilityHidden(true) }
     }
 }
 

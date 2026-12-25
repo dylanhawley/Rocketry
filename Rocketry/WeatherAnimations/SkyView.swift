@@ -22,33 +22,13 @@ struct SolarDay {
     /// How high the sun is above the horizon, in degrees.
     let sunAltitude: Double
 
-    /// The middle of an ordinary day, for a launch whose time is not known.
-    static let neutral = SolarDay(
-        time: 0.5, dawn: 0.2, sunrise: 0.25, dayStart: 0.3, dayEnd: 0.7, sunset: 0.75, dusk: 0.8, sunAltitude: 45)
-
     var isNight: Bool { time < dawn || time > dusk }
     var isSunUp: Bool { time >= sunrise && time <= sunset }
 
-    private init(
-        time: Double, dawn: Double, sunrise: Double, dayStart: Double,
-        dayEnd: Double, sunset: Double, dusk: Double, sunAltitude: Double
-    ) {
-        self.time = time
-        self.dawn = dawn
-        self.sunrise = sunrise
-        self.dayStart = dayStart
-        self.dayEnd = dayEnd
-        self.sunset = sunset
-        self.dusk = dusk
-        self.sunAltitude = sunAltitude
-    }
-
-    init(launch: Launch) {
-        if launch.schedule.hasTime {
-            self.init(date: launch.net, coordinate: launch.location.coordinate, timeZone: launch.timeZone)
-        } else {
-            self = .neutral
-        }
+    /// Returns `nil` for a launch whose time is not known, since it could be day or night.
+    init?(launch: Launch) {
+        guard launch.schedule.hasTime else { return nil }
+        self.init(date: launch.net, coordinate: launch.location.coordinate, timeZone: launch.timeZone)
     }
 
     init(date: Date, coordinate: CLLocationCoordinate2D, timeZone: TimeZone) {
@@ -135,16 +115,21 @@ struct SolarDay {
 }
 
 struct SkyView: View {
-    let solarDay: SolarDay
+    /// Without one, the sky is a plain dark color, like a city that is still loading in Apple Weather.
+    let solarDay: SolarDay?
     var scene = WeatherScene.clear
     /// Uses a lighter night sky, which sets list rows apart from the black background.
     var isCompact = false
 
     var body: some View {
-        LinearGradient(colors: colors.map { Color($0) }, startPoint: .top, endPoint: .bottom)
+        if let solarDay {
+            LinearGradient(colors: colors(for: solarDay).map { Color($0) }, startPoint: .top, endPoint: .bottom)
+        } else {
+            Color(RGB(0.114, 0.125, 0.161))
+        }
     }
 
-    private var colors: [RGB] {
+    private func colors(for solarDay: SolarDay) -> [RGB] {
         let palette = WeatherPalette(scene: scene, solarDay: solarDay)
         let colors = [palette.skyTop, palette.skyMiddle, palette.skyBottom]
         guard isCompact && solarDay.isNight else { return colors }
@@ -156,7 +141,7 @@ extension SkyView {
     init(launch: Launch, isCompact: Bool = false) {
         self.init(
             solarDay: SolarDay(launch: launch),
-            scene: WeatherScene(launch: launch),
+            scene: WeatherScene(weather: launch.weather),
             isCompact: isCompact
         )
     }
