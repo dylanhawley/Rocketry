@@ -62,6 +62,7 @@ struct WeatherAnimationView: View {
             .float(time.truncatingRemainder(dividingBy: 1800)),
             .float(seed),
             .float4(Double(sun.x), Double(sun.y), solarDay.isSunUp ? scene.clearness : 0, isCompact ? 150 : 250),
+            .float(sunLimit(at: sun.y / size.height)),
             .color(Color(palette.sun)),
             .float4(scene.cloudCover, 0.95, scene.wind, 0.75 + 0.45 * scene.overcast),
             .color(Color(palette.cloudLight)),
@@ -83,6 +84,14 @@ struct WeatherAnimationView: View {
             x: size.width * (isCompact ? 0.76 + 0.10 * solarDay.sunProgress : 0.58 + 0.32 * solarDay.sunProgress),
             y: size.height * (isCompact ? 0.50 - 0.50 * height : 0.48 - 0.48 * height)
         )
+    }
+
+    /// The most the sun may cover the sky. It is a soft glow behind the title and date of a launch's page, so that they stay readable.
+    private func sunLimit(at y: Double) -> Double {
+        guard !isCompact else { return 1 }
+        // The text is between 0.03 and 0.23 of the height, and the sun reaches about 0.05 around its center.
+        let distance = max(-0.01 - y, y - 0.28, 0)
+        return min(0.32 + distance * 15, 1)
     }
 }
 

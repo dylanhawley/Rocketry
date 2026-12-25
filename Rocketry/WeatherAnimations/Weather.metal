@@ -139,6 +139,7 @@ static float4 over(float4 base, float3 color, float alpha) {
 }
 
 /// - sun: position in points, brightness, and size of the glow in points.
+/// - sunLimit: the most the sun may cover the sky, from 0 to 1.
 /// - clouds: cover, opacity, wind, and how far down the clouds reach as a fraction of the height.
 /// - falling: rain, snow, hail and lightning, each from 0 to 1.
 /// - haze: color of the fog, smoke or dust, and its amount.
@@ -146,7 +147,7 @@ static float4 over(float4 base, float3 color, float alpha) {
 /// - noise: the repeating image that `noiseAt` reads.
 [[ stitchable ]] half4 weather(
     float2 position, half4 current, float2 size, float time, float seed,
-    float4 sun, half4 sunColor, float4 clouds, half4 cloudLight, half4 cloudShade,
+    float4 sun, float sunLimit, half4 sunColor, float4 clouds, half4 cloudLight, half4 cloudShade,
     float4 falling, half4 haze, float hazeAmount, float scale, texture2d<half> noise
 ) {
     float4 result = float4(0.0);
@@ -157,13 +158,14 @@ static float4 over(float4 base, float3 color, float alpha) {
     // Sun
     if (sun.z > 0.0) {
         float d = length(toSun) / sun.w;
-        float disc = exp(-d * d * 60.0);
+        float disc = exp(-d * d * 60.0) * sunLimit;
         float glow = 0.55 * exp(-d * 4.0) + 0.28 * exp(-d * 1.2);
         // Moving around a circle in the noise gives rays that have no seam.
         float2 direction = toSun / max(length(toSun), 0.001);
         float rays = valueNoise(direction * 3.0 + 20.0 + time * 0.05) * valueNoise(direction * 6.0 + 50.0 - time * 0.04);
         glow += rays * 0.32 * exp(-d * 1.8);
-        float amount = clamp((disc + glow) * sun.z, 0.0, 1.0);
+        float amount = (disc + glow) * sun.z;
+        amount = clamp(amount / (1.0 + amount * (1.0 / sunLimit - 1.0)), 0.0, 1.0);
         float3 color = mix(float3(sunColor.rgb), float3(1.0), clamp(disc, 0.0, 1.0));
         result = float4(color * amount, amount);
     }
