@@ -98,8 +98,8 @@ private struct Painter {
 
         // The sun is to the right of the countdown. It is a soft glow behind the name, which is at the top.
         let sunY = Float(0.50 - 0.50 * solarDay.sunHeight)
-        sun = size * SIMD2(Float(0.78 + 0.08 * solarDay.sunProgress), sunY)
-        sunLimit = min(0.35 + max(-0.01 - sunY, sunY - 0.36, 0) * 15, 1)
+        sun = size * SIMD2(Float(0.77 + 0.07 * solarDay.sunProgress), sunY)
+        sunLimit = min(0.55 + max(-0.01 - sunY, sunY - 0.36, 0) * 15, 1)
         sunBrightness = solarDay.isSunUp ? Float(scene.clearness) : 0
         sunColor = SIMD3<Float>(palette.sun)
         starBrightness = solarDay.isNight && scene.clearness > 0.05 ? Float(scene.clearness) : 0
@@ -115,7 +115,7 @@ private struct Painter {
         hail = Float(scene.hail)
         lightning = Float(scene.lightning)
         haze = Float(scene.haze)
-        hazeColor = SIMD3<Float>(palette.haze) * 0.78
+        hazeColor = SIMD3<Float>(palette.haze) * SIMD3(0.75, 0.78, 0.83)
     }
 
     /// The premultiplied color to put over the sky.
