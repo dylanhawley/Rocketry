@@ -36,6 +36,39 @@ struct Countdown: Equatable {
     }
 }
 
+/// The time to or since liftoff, to the second.
+enum MissionClock {
+    /// Such as "12:04", "1:12:04" or "2d 01:12:04", without the T− or T+.
+    static func text(from date: Date, to net: Date) -> String {
+        let total = seconds(from: date, to: net).magnitude
+        let (days, hours, minutes, seconds) = (total / 86_400, total / 3600 % 24, total / 60 % 60, total % 60)
+        let end = "\(padded(minutes)):\(padded(seconds))"
+        if days > 0 { return "\(days)d \(padded(hours)):\(end)" }
+        return hours > 0 ? "\(hours):\(end)" : end
+    }
+
+    static func isCountingDown(at date: Date, to net: Date) -> Bool {
+        seconds(from: date, to: net) > 0
+    }
+
+    /// The time of a flight step, such as "T−7:00" or "T+1:07".
+    static func text(forOffset offset: TimeInterval) -> String {
+        let total = Int(offset.magnitude)
+        let (hours, minutes, seconds) = (total / 3600, total / 60 % 60, total % 60)
+        let time = hours > 0 ? "\(hours):\(padded(minutes)):\(padded(seconds))" : "\(minutes):\(padded(seconds))"
+        return (offset < 0 ? "T−" : "T+") + time
+    }
+
+    /// Rounded up, so that the clock reaches zero at liftoff.
+    private static func seconds(from date: Date, to net: Date) -> Int {
+        Int(net.timeIntervalSince(date).rounded(.up))
+    }
+
+    private static func padded(_ number: some BinaryInteger) -> String {
+        number < 10 ? "0\(number)" : "\(number)"
+    }
+}
+
 /// The moments at which a widget's countdown changes over the next hours.
 struct WidgetTimeline {
     let dates: [Date]

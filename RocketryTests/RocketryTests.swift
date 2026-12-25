@@ -61,6 +61,103 @@ final class LaunchDecodingTests: XCTestCase {
     }
 }
 
+final class WebcastTests: XCTestCase {
+    private func video(_ url: String, priority: Int = 0, live: Bool = false, start: String = "null") -> String {
+        #"{"priority": \#(priority), "publisher": "P", "url": "\#(url)", "live": \#(live), "start_time": \#(start)}"#
+    }
+
+    private func details(_ videos: [String], timeline: String = "[]") throws -> LaunchDetailed {
+        try LaunchDetailed.decode(Data(#"{"vid_urls": [\#(videos.joined(separator: ","))], "timeline": \#(timeline)}"#.utf8))
+    }
+
+    private let youTube = "https://www.youtube.com/watch?v=XXhtGLsOodw"
+    private let x = "https://x.com/i/broadcasts/2lgXAnpmAebLqr"
+
+    func testPrefersAWebcastThatPlaysInTheApp() throws {
+        XCTAssertEqual(try details([video(x, priority: 10), video(youTube, priority: 8)]).featuredVideo?.url, youTube)
+    }
+
+    func testPrefersALiveWebcast() throws {
+        XCTAssertEqual(try details([video(x, live: true), video(youTube, priority: 8)]).featuredVideo?.url, x)
+    }
+
+    func testYouTubeIdentifiers() throws {
+        func id(_ url: String) throws -> String? { try details([video(url)]).vid_urls[0].youTubeID }
+        XCTAssertEqual(try id(youTube), "XXhtGLsOodw")
+        XCTAssertEqual(try id("https://youtu.be/XXhtGLsOodw?t=3"), "XXhtGLsOodw")
+        XCTAssertEqual(try id("https://youtube.com/live/XXhtGLsOodw"), "XXhtGLsOodw")
+        XCTAssertNil(try id(x))
+        XCTAssertNil(try id("https://notyoutube.com/watch?v=XXhtGLsOodw"))
+        XCTAssertNil(try id("https://www.youtube.com/watch?v=%22%3E%3Cscript%3E"))
+    }
+
+    func testOnlyWebLinksAreUsable() throws {
+        XCTAssertNil(try details([video("tel:123")]).featuredVideo)
+    }
+
+    func testFlightSteps() throws {
+        let timeline = #"[{"type": {"id": 9, "abbrev": "MECO"}, "relative_time": "PT2M26S"}, {"type": {"id": 1, "abbrev": "Engine Chill"}, "relative_time": "-PT7M"}, {"type": {"id": 5, "abbrev": "Liftoff"}, "relative_time": "P0D"}, {"type": {"id": 6, "abbrev": "Odd"}, "relative_time": "soon"}]"#
+        XCTAssertEqual(try details([], timeline: timeline).flightSteps, [
+            FlightStep(name: "Engine chill", offset: -420),
+            FlightStep(name: "Liftoff", offset: 0),
+            FlightStep(name: "Main engine cutoff", offset: 146)
+        ])
+    }
+
+    func testDurations() {
+        XCTAssertEqual(TimeInterval(iso8601Duration: "P1DT2H"), 93_600)
+        XCTAssertEqual(TimeInterval(iso8601Duration: "-PT1M30.5S"), -90)
+        XCTAssertNil(TimeInterval(iso8601Duration: "P"))
+    }
+
+    func testMissionClock() {
+        let net = Date(timeIntervalSince1970: 1_798_000_000)
+        func text(_ offset: TimeInterval) -> String { MissionClock.text(from: net.addingTimeInterval(offset), to: net) }
+        XCTAssertEqual(text(-724), "12:04")
+        XCTAssertEqual(text(-3 * 86_400 - 3723), "3d 01:02:03")
+        XCTAssertEqual(text(3723), "1:02:03")
+        XCTAssertTrue(MissionClock.isCountingDown(at: net.addingTimeInterval(-0.5), to: net))
+        XCTAssertFalse(MissionClock.isCountingDown(at: net, to: net))
+        XCTAssertEqual(MissionClock.text(forOffset: -420), "T−7:00")
+        XCTAssertEqual(MissionClock.text(forOffset: 67), "T+1:07")
+    }
+
+    func testLooksAgainWhenAWebcastStarts() {
+        let last = Date(timeIntervalSince1970: 1_798_000_000)
+        func next(_ start: TimeInterval) -> TimeInterval {
+            LaunchDetails.nextLoad(after: last, webcastStarts: [last.addingTimeInterval(start)]).timeIntervalSince(last)
+        }
+        XCTAssertEqual(next(120), 150)
+        XCTAssertEqual(next(0), 60)
+        XCTAssertEqual(next(-600), LaunchDetails.lifetime)
+        XCTAssertEqual(next(3600), LaunchDetails.lifetime)
+    }
+
+    @MainActor
+    func testLiveCandidateIsTheNearestLaunch() throws {
+        let now = ISO8601DateFormatter().date(from: "2026-12-26T12:00:00Z")!
+        let launches = try LaunchResultCollection.decode(page([
+            launchJSON(id: "later", net: "2026-12-26T20:00:00Z"),
+            launchJSON(id: "soon", net: "2026-12-26T12:50:00Z"),
+            launchJSON(id: "sooner", net: "2026-12-26T11:45:00Z")
+        ])).results.map { Launch(from: $0) }
+        XCTAssertEqual(Launch.liveCandidate(among: launches, now: now)?.code, "sooner")
+        launches[0].isWebcastLive = true
+        XCTAssertEqual(Launch.liveCandidate(among: launches, now: now)?.code, "later")
+        XCTAssertNil(Launch.liveCandidate(among: launches, now: now.addingTimeInterval(5 * 86_400)))
+    }
+
+    @MainActor
+    func testDetailsMoveTheLaunch() throws {
+        let launch = Launch(from: try LaunchResultCollection.decode(page([launchJSON(id: "a")])).results[0])
+        launch.update(from: try LaunchDetailed.decode(Data(
+            #"{"vid_urls": [], "net": "2026-12-26T13:00:00Z", "status": {"abbrev": "Hold"}}"#.utf8)))
+        XCTAssertEqual(launch.net, ISO8601DateFormatter().date(from: "2026-12-26T13:00:00Z"))
+        XCTAssertEqual(launch.status, .hold)
+        XCTAssertEqual(launch.net_precision, .hour)
+    }
+}
+
 @MainActor
 final class LaunchStoreTests: XCTestCase {
     private var container: ModelContainer!
