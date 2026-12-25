@@ -34,14 +34,14 @@ struct MissionDetailsView: View {
         .font(Font.system(size: 16))
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+        .infoCard()
     }
 
     @ViewBuilder
     private var tags: some View {
         if let status = launch.status {
-            tag(status.abbrev, icon: status.icon, background: status.displayColor.opacity(0.1))
-                .foregroundStyle(status.displayColor)
+            tag(status.abbrev, icon: status.icon, background: .black.opacity(0.25))
+                .foregroundStyle(status.displayColor.mix(with: .white, by: 0.4))
         }
         tag(launch.vehicle, icon: Image("rocket"))
         tag(launch.orbit, icon: Image(systemName: "globe.americas"))

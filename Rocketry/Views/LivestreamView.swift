@@ -40,6 +40,6 @@ struct LivestreamView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 10))
             }
         }
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+        .infoCard()
     }
 }

@@ -18,7 +18,7 @@ struct PadMapView: View {
             Label((visibility == nil ? "Launch Pad" : "Visibility").uppercased(),
                   systemImage: visibility == nil ? "mappin" : "eye.fill")
             .font(Font.system(size: 12))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.white.opacity(0.75))
             .fontWeight(.semibold)
             .labelStyle(CustomLabel(spacing: 4))
             
@@ -47,7 +47,7 @@ struct PadMapView: View {
             .frame(height: 400)
         }
         .padding()
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+        .infoCard()
         .onChange(of: visibility, initial: true) {
             // The automatic position fits the visibility circle, which may arrive after the map appears.
             position = visibility != nil ? .automatic : .region(
