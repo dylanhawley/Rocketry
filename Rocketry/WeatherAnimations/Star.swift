@@ -8,14 +8,15 @@
 import Foundation
 
 struct Star {
-    /// The width that the stars are spread over. They drift across it and start again.
+    /// The area that the stars are spread over. They drift across it and start again.
     static let fieldWidth = 550.0
+    static let fieldHeight = 600.0
 
     /// Laid out once and shared by every night sky.
     static let all: [Star] = (0..<200).map { _ in
         Star(
             x: .random(in: 0..<fieldWidth),
-            y: .random(in: 0...600),
+            y: .random(in: 0..<fieldHeight),
             size: .random(in: 1...3)
         )
     }
@@ -30,6 +31,6 @@ struct Star {
         self.x = x
         self.y = y
         self.size = size
-        bloomInterval = size > 2 && y < 250 ? .random(in: 3...20) : 0
+        bloomInterval = size > 2 ? .random(in: 3...20) : 0
     }
 }

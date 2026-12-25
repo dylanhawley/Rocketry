@@ -69,29 +69,40 @@ struct StarsView: View {
         var stars = context
         stars.addFilter(.blur(radius: 0.3))
 
-        var visible: [(path: Path, star: Star, phase: Double, index: Int)] = []
-        for (index, star) in Star.all.enumerated() where star.y < size.height {
+        var visible: [(path: Path, star: Star, phase: Double, index: Int, canBloom: Bool)] = []
+        for (index, star) in Star.all.enumerated() {
+            // Moving the stars up or down as well gives each list row a different part of the sky.
+            let y = (star.y + seed * 60).truncatingRemainder(dividingBy: Star.fieldHeight)
+            guard y < size.height else { continue }
             var x = (star.x + shift).truncatingRemainder(dividingBy: Star.fieldWidth)
             if x < 0 { x += Star.fieldWidth }
             // Starting left of the edge hides the jump back to the other side.
             x = (x - 50) * spread
             guard x > -10, x < size.width + 10 else { continue }
-            let path = Path(ellipseIn: CGRect(x: x, y: star.y, width: star.size, height: star.size))
-            visible.append((path, star, Double(index) + seed, index))
+            let path = Path(ellipseIn: CGRect(x: x, y: y, width: star.size, height: star.size))
+            visible.append((path, star, Double(index) + seed, index, star.bloomInterval > 0 && y < 250))
         }
 
-        blooms.drawLayer { layer in
-            for (path, star, phase, _) in visible where star.bloomInterval > 0 {
-                let level = sin(phase + time) * star.bloomInterval - star.bloomInterval + 1
-                guard level > 0 else { continue }
-                layer.opacity = level
-                for _ in 0..<3 { layer.fill(path, with: .color(white: 1)) }
+        let blooming = visible.compactMap { path, star, phase, _, canBloom -> (path: Path, level: Double)? in
+            guard canBloom else { return nil }
+            let level = sin(phase + time) * star.bloomInterval - star.bloomInterval + 1
+            return level > 0 ? (path, level) : nil
+        }
+        if !blooming.isEmpty {
+            // Filling a star three times in one layer only makes it opaque. Three blurred layers add up to a brighter glow.
+            for _ in 0..<3 {
+                blooms.drawLayer { layer in
+                    for (path, level) in blooming {
+                        layer.opacity = level
+                        layer.fill(path, with: .color(white: 1))
+                    }
+                }
             }
         }
 
         stars.drawLayer { layer in
-            for (path, star, phase, index) in visible {
-                layer.opacity = star.bloomInterval > 0 ? 1 : 0.5 + abs(sin(phase + time * 4)) / 1.5
+            for (path, _, phase, index, canBloom) in visible {
+                layer.opacity = canBloom ? 1 : 0.5 + abs(sin(phase + time * 4)) / 1.5
                 layer.fill(path, with: index.isMultiple(of: 5) ? .color(red: 1, green: 0.85, blue: 0.8) : .color(white: 1))
             }
         }
