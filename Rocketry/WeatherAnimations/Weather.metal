@@ -207,7 +207,9 @@ static float4 over(float4 base, float3 color, float alpha) {
     if (hazeAmount > 0.0) {
         float2 p = float2(position.x + time * (7.0 + wind * 60.0), position.y * 2.6) / (300.0 * scale) + seed;
         float banks = noiseAt(noise, p + noiseAt(noise, p * 0.7 - time * 0.015).y * 0.8).x;
-        float amount = hazeAmount * clamp(0.55 + (banks - 0.5) * 0.9 + uv.y * 0.30, 0.0, 1.0);
+        // Thick haze covers the sky evenly, and thin haze drifts in banks.
+        float even = mix(0.55, 0.85, hazeAmount);
+        float amount = hazeAmount * clamp(even + (banks - 0.5) * mix(0.9, 0.4, hazeAmount) + uv.y * 0.30, 0.0, 1.0);
         result = over(result, float3(haze.rgb) * (0.90 + 0.2 * banks), amount);
     }
 
@@ -226,7 +228,7 @@ static float4 over(float4 base, float3 color, float alpha) {
         float flakes = 0.0;
         for (int i = 0; i < 6; i++) {
             float depth = float(i) / 5.0;
-            flakes += snowLayer(position, time, falling.y * mix(0.9, 0.55, depth), wind, depth, seed + float(i) * 3.0);
+            flakes += snowLayer(position, time, falling.y * mix(1.0, 0.85, depth), wind, depth, seed + float(i) * 3.0);
         }
         result = over(result, float3(1.0), clamp(flakes, 0.0, 0.9));
     }

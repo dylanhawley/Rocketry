@@ -78,8 +78,8 @@ struct WeatherAnimationView: View {
     private func sunPosition(in size: CGSize) -> CGPoint {
         let height = sin(solarDay.sunProgress * .pi)
         return CGPoint(
-            x: size.width * (0.58 + 0.32 * solarDay.sunProgress),
-            y: size.height * (isCompact ? 0.62 - 0.62 * height : 0.48 - 0.46 * height)
+            x: size.width * (isCompact ? 0.76 + 0.10 * solarDay.sunProgress : 0.58 + 0.32 * solarDay.sunProgress),
+            y: size.height * (isCompact ? 0.50 - 0.50 * height : 0.48 - 0.53 * height)
         )
     }
 }

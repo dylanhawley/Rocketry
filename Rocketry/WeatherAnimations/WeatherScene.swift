@@ -55,15 +55,15 @@ extension WeatherScene {
             wind = 0.8
 
         case .foggy:
-            fill(cloudCover: 0.6)
-            haze = 0.85
+            fill(cloudCover: 0.9)
+            haze = 0.95
         case .haze:
             haze = 0.45
         case .smoky:
-            haze = 0.65
+            haze = 0.85
             hazeKind = .smoke
         case .blowingDust:
-            haze = 0.75
+            haze = 0.9
             hazeKind = .dust
             wind = 0.9
 
@@ -119,15 +119,15 @@ extension WeatherScene {
         case .snow:
             fill(cloudCover: 0.95)
             gloom = 0.1
-            snow = 0.65
+            snow = 0.5
         case .heavySnow:
             fill(cloudCover: 1)
             gloom = 0.2
-            snow = 1
+            snow = 0.75
             haze = 0.3
         case .blowingSnow:
             fill(cloudCover: 0.9)
-            snow = 0.8
+            snow = 0.65
             haze = 0.35
             wind = 1
         case .blizzard:
