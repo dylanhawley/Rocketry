@@ -47,7 +47,7 @@ struct PadMapView: View {
             .frame(height: 400)
         }
         .padding()
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+        .infoCard()
         .onChange(of: visibility, initial: true) {
             // The automatic position fits the visibility circle, which may arrive after the map appears.
             position = visibility != nil ? .automatic : .region(

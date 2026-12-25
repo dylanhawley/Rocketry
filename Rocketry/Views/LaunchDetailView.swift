@@ -82,6 +82,17 @@ struct CustomLabel: LabelStyle {
     }
 }
 
+extension View {
+    /// Puts the view on a card that lets the sky show through, dark enough to read white text on.
+    func infoCard() -> some View {
+        background {
+            RoundedRectangle(cornerRadius: 16)
+                .fill(.ultraThinMaterial)
+                .opacity(0.5)
+        }
+    }
+}
+
 #if DEBUG
 #Preview {
     ModelContainerPreview(PreviewSampleData.inMemoryContainer) {

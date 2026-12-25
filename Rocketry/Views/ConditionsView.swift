@@ -38,7 +38,7 @@ struct ConditionsView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+            .infoCard()
             
             VStack(alignment: .leading, spacing: 10) {
                 Label("Precipitation".uppercased(), systemImage: "drop.fill")
@@ -51,7 +51,7 @@ struct ConditionsView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+            .infoCard()
         }
     }
 }

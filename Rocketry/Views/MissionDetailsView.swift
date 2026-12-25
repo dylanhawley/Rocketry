@@ -34,7 +34,7 @@ struct MissionDetailsView: View {
         .font(Font.system(size: 16))
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+        .infoCard()
     }
 
     @ViewBuilder
