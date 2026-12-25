@@ -19,9 +19,37 @@ struct SolarDay {
     let dayEnd: Double
     let sunset: Double
     let dusk: Double
+    /// How high the sun is above the horizon, in degrees.
+    let sunAltitude: Double
+
+    /// The middle of an ordinary day, for a launch whose time is not known.
+    static let neutral = SolarDay(
+        time: 0.5, dawn: 0.2, sunrise: 0.25, dayStart: 0.3, dayEnd: 0.7, sunset: 0.75, dusk: 0.8, sunAltitude: 45)
 
     var isNight: Bool { time < dawn || time > dusk }
     var isSunUp: Bool { time >= sunrise && time <= sunset }
+
+    private init(
+        time: Double, dawn: Double, sunrise: Double, dayStart: Double,
+        dayEnd: Double, sunset: Double, dusk: Double, sunAltitude: Double
+    ) {
+        self.time = time
+        self.dawn = dawn
+        self.sunrise = sunrise
+        self.dayStart = dayStart
+        self.dayEnd = dayEnd
+        self.sunset = sunset
+        self.dusk = dusk
+        self.sunAltitude = sunAltitude
+    }
+
+    init(launch: Launch) {
+        if launch.schedule.hasTime {
+            self.init(date: launch.net, coordinate: launch.location.coordinate, timeZone: launch.timeZone)
+        } else {
+            self = .neutral
+        }
+    }
 
     init(date: Date, coordinate: CLLocationCoordinate2D, timeZone: TimeZone) {
         var calendar = Calendar(identifier: .gregorian)
@@ -32,6 +60,7 @@ struct SolarDay {
         }
 
         time = fraction(date)
+        sunAltitude = Self.sunAltitude(at: date, coordinate: coordinate)
         let solar = Solar(for: date, coordinate: coordinate)
 
         guard let sunrise = solar?.sunrise.map(fraction), let sunset = solar?.sunset.map(fraction) else {
@@ -60,6 +89,24 @@ struct SolarDay {
         let dusk = solar?.astronomicalSunset.map(fraction) ?? 1
         self.dawn = dawn <= sunrise ? dawn : 0
         self.dusk = dusk >= self.sunset ? dusk : 1
+    }
+
+    /// The low-precision formula of the Astronomical Almanac, good to a small fraction of a degree.
+    private static func sunAltitude(at date: Date, coordinate: CLLocationCoordinate2D) -> Double {
+        let radians = Double.pi / 180
+        // Days since noon UTC on January 1, 2000.
+        let days = (date.timeIntervalSince1970 - 946_728_000) / 86_400
+        let anomaly = (357.528 + 0.9856003 * days) * radians
+        let longitude = (280.460 + 0.9856474 * days + 1.915 * sin(anomaly) + 0.020 * sin(2 * anomaly)) * radians
+        let tilt = (23.439 - 0.0000004 * days) * radians
+        let rightAscension = atan2(cos(tilt) * sin(longitude), cos(longitude))
+        let declination = asin(sin(tilt) * sin(longitude))
+        let siderealTime = (280.46062 + 360.98564737 * days + coordinate.longitude) * radians
+        let latitude = coordinate.latitude * radians
+        let altitude = asin(
+            sin(latitude) * sin(declination)
+                + cos(latitude) * cos(declination) * cos(siderealTime - rightAscension))
+        return altitude / radians
     }
 
     /// How far the sun is on its way from sunrise, at 0, to sunset, at 1.
@@ -108,8 +155,8 @@ struct SkyView: View {
 extension SkyView {
     init(launch: Launch, isCompact: Bool = false) {
         self.init(
-            solarDay: SolarDay(date: launch.net, coordinate: launch.location.coordinate, timeZone: launch.timeZone),
-            scene: WeatherScene(weather: launch.weather),
+            solarDay: SolarDay(launch: launch),
+            scene: WeatherScene(launch: launch),
             isCompact: isCompact
         )
     }

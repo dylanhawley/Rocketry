@@ -39,6 +39,11 @@ struct WeatherScene: Equatable {
 }
 
 extension WeatherScene {
+    /// A forecast means nothing for a launch whose time is not known, such as one that was postponed.
+    init(launch: Launch) {
+        self = launch.schedule.hasTime ? WeatherScene(weather: launch.weather) : .clear
+    }
+
     init(weather: WeatherModel?) {
         self = weather.map { WeatherScene(condition: $0.condition, cloudCover: $0.cloudCover) } ?? .clear
     }

@@ -74,12 +74,14 @@ struct WeatherAnimationView: View {
         )
     }
 
-    /// The sun climbs until noon and sinks again, on the right so that it stays clear of the title.
+    /// The sun moves to the right during the day, on the right side so that it stays clear of the title.
+    ///
+    /// Its height is the real one. The top edge is 36 degrees up, so a summer noon shows only the glow.
     private func sunPosition(in size: CGSize) -> CGPoint {
-        let height = sin(solarDay.sunProgress * .pi)
+        let height = min(max(solarDay.sunAltitude / 36, 0), 1.3)
         return CGPoint(
             x: size.width * (isCompact ? 0.76 + 0.10 * solarDay.sunProgress : 0.58 + 0.32 * solarDay.sunProgress),
-            y: size.height * (isCompact ? 0.50 - 0.50 * height : 0.48 - 0.53 * height)
+            y: size.height * (isCompact ? 0.50 - 0.50 * height : 0.48 - 0.48 * height)
         )
     }
 }
@@ -87,8 +89,8 @@ struct WeatherAnimationView: View {
 extension WeatherAnimationView {
     init(launch: Launch, isCompact: Bool = false) {
         self.init(
-            solarDay: SolarDay(date: launch.net, coordinate: launch.location.coordinate, timeZone: launch.timeZone),
-            scene: WeatherScene(weather: launch.weather),
+            solarDay: SolarDay(launch: launch),
+            scene: WeatherScene(launch: launch),
             seed: Double(launch.code.unicodeScalars.reduce(0) { ($0 * 31 + Int($1.value)) % 1000 }) / 100,
             isCompact: isCompact
         )
