@@ -10,7 +10,8 @@ import simd
 /// One frame of the weather, drawn without the graphics processor.
 ///
 /// iOS does not let a widget use the graphics processor while it updates in the background, so it cannot run
-/// Weather.metal. This is the same drawing in Swift, for a list row's size. Keep the two alike.
+/// Weather.metal. This is the same drawing in Swift, for a list row's size. Keep the two alike, except that
+/// the sun, fog, snow and lightning are dimmer here, since a widget's text covers most of it.
 struct StillWeather {
     let solarDay: SolarDay
     let scene: WeatherScene
@@ -66,6 +67,8 @@ private struct Painter {
 
     let sun: SIMD2<Float>
     let sunBrightness: Float
+    /// The most the sun may cover the sky.
+    let sunLimit: Float
     let sunColor: SIMD3<Float>
     let starBrightness: Float
 
@@ -93,8 +96,10 @@ private struct Painter {
         self.noise = noise
         seed = Float(weather.seed)
 
-        // The sun is between the countdown on the left and the weather symbol on the right.
-        sun = size * SIMD2(Float(0.60 + 0.10 * solarDay.sunProgress), Float(0.50 - 0.50 * solarDay.sunHeight))
+        // The sun is to the right of the countdown. It is a soft glow behind the name, which is at the top.
+        let sunY = Float(0.50 - 0.50 * solarDay.sunHeight)
+        sun = size * SIMD2(Float(0.78 + 0.08 * solarDay.sunProgress), sunY)
+        sunLimit = min(0.35 + max(-0.01 - sunY, sunY - 0.36, 0) * 15, 1)
         sunBrightness = solarDay.isSunUp ? Float(scene.clearness) : 0
         sunColor = SIMD3<Float>(palette.sun)
         starBrightness = solarDay.isNight && scene.clearness > 0.05 ? Float(scene.clearness) : 0
@@ -110,7 +115,7 @@ private struct Painter {
         hail = Float(scene.hail)
         lightning = Float(scene.lightning)
         haze = Float(scene.haze)
-        hazeColor = SIMD3<Float>(palette.haze)
+        hazeColor = SIMD3<Float>(palette.haze) * 0.78
     }
 
     /// The premultiplied color to put over the sky.
@@ -125,10 +130,9 @@ private struct Painter {
         if cloudCover > 0 { result = drawClouds(over: result, at: position, uv: uv) }
 
         if lightning > 0 {
-            // The middle of a flash.
-            let light = lightning * 0.7
+            let light = lightning * 0.35
             result = over(result, SIMD3(0.80, 0.84, 1.0), light * 0.22 * (1 - uv.y * 0.6))
-            result = over(result, SIMD3(0.93, 0.94, 1.0), saturate(bolt(at: uv) * light))
+            result = over(result, SIMD3(0.93, 0.94, 1.0), saturate(bolt(at: uv) * lightning * 0.7))
         }
 
         if haze > 0 {
@@ -153,7 +157,7 @@ private struct Painter {
                 let depth = Float(i) / 5
                 flakes += snowLayer(position, amount: snow * mix(1, 0.85, depth), depth: depth, seed: seed + Float(i) * 3)
             }
-            result = over(result, SIMD3(repeating: 1), min(flakes, 0.9))
+            result = over(result, SIMD3(repeating: 1), min(flakes, 0.6))
         }
         if hail > 0 {
             var stones: Float = 0
@@ -172,12 +176,13 @@ private struct Painter {
         let toSun = sun - position
         let distance = simd_length(toSun)
         let d = distance / glowSize
-        let disc = exp(-d * d * 60)
+        let disc = exp(-d * d * 60) * sunLimit
         var glow = 0.55 * exp(-d * 4) + 0.28 * exp(-d * 1.2)
         let direction = toSun / max(distance, 0.001)
         let rays = valueNoise(direction * 3 + 20) * valueNoise(direction * 6 + 50)
         glow += rays * 0.32 * exp(-d * 1.8)
-        let amount = saturate((disc + glow) * sunBrightness)
+        let strength = (disc + glow) * sunBrightness
+        let amount = saturate(strength / (1 + strength * (1 / sunLimit - 1)))
         let color = mix(sunColor, SIMD3(repeating: 1), disc)
         return SIMD4(color * amount, amount)
     }

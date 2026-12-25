@@ -190,6 +190,12 @@ struct Rocketry_Widget: Widget {
                                     Image(uiImage: image).resizable()
                                 }
                             }
+                            .overlay {
+                                if launch.schedule.hasTime {
+                                    // Keeps the date readable on a bright sky.
+                                    LinearGradient(colors: [.clear, .black.opacity(0.22)], startPoint: .center, endPoint: .bottom)
+                                }
+                            }
                     } else {
                         Color.black
                     }
