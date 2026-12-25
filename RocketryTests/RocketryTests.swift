@@ -5,6 +5,7 @@
 
 import CoreLocation
 import SwiftData
+import WeatherKit
 import XCTest
 @testable import Rocketry
 
@@ -242,6 +243,37 @@ final class SolarDayTests: XCTestCase {
 
     func testSummerNightThatNeverGetsFullyDark() {
         assertAscending(solarDay("2026-06-21T10:00:00Z", latitude: 62.9, longitude: 40.5, timeZone: "Europe/Moscow"))
+    }
+}
+
+final class WeatherSceneTests: XCTestCase {
+    private func scene(_ condition: WeatherCondition, cloudCover: Double = 0) -> WeatherScene {
+        WeatherScene(condition: condition, cloudCover: cloudCover)
+    }
+
+    func testFallingWeatherHasClouds() {
+        for condition in WeatherCondition.allCases {
+            let scene = scene(condition)
+            if scene.rain + scene.snow + scene.hail + scene.lightning > 0 {
+                XCTAssertGreaterThan(scene.cloudCover, 0.3, "\(condition)")
+            }
+        }
+    }
+
+    func testSunShowsThroughSunShowers() {
+        XCTAssertGreaterThan(scene(.sunShowers, cloudCover: 1).clearness, 0.5)
+        XCTAssertLessThan(scene(.rain).clearness, 0.1)
+    }
+
+    func testCloudCoverComesFromTheForecast() {
+        XCTAssertEqual(scene(.partlyCloudy, cloudCover: 0.4).cloudCover, 0.4)
+        XCTAssertEqual(WeatherScene(weather: nil), .clear)
+    }
+
+    func testStormsAreDarkerThanRain() {
+        XCTAssertGreaterThan(scene(.thunderstorms).gloom, scene(.rain).gloom)
+        XCTAssertGreaterThan(scene(.thunderstorms).lightning, 0)
+        XCTAssertEqual(scene(.rain).lightning, 0)
     }
 }
 

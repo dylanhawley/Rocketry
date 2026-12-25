@@ -14,7 +14,7 @@ struct LaunchRow: View {
 
     var shouldUseOverlayBlendMode: Bool {
         guard let weather = launch.weather else { return false }
-        return !weather.isDaylight || [.none, .thin].contains(weather.cloudThickness)
+        return !weather.isDaylight || weather.cloudCover < 0.375
     }
 
     var body: some View {
@@ -38,6 +38,7 @@ struct LaunchRow: View {
                 FormattedDateView(schedule: launch.schedule, timeZone: usePadTimeZone ? launch.timeZone : .current)
             }
             .font(.system(size: 14, weight: .medium))
+            .shadow(color: .black.opacity(0.5), radius: 2)
             .opacity(shouldUseOverlayBlendMode ? 0.8 : 1)
         }
         .lineLimit(1)

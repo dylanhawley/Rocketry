@@ -6,46 +6,118 @@
 //
 
 import SwiftUI
+import CoreLocation
+import WeatherKit
 
+/// The sky at launch time, with moving clouds, rain, snow and lightning to match the forecast.
 struct WeatherAnimationView: View {
-    private let solarDay: SolarDay
-    private let weather: WeatherModel?
-    private let isCompact: Bool
+    let solarDay: SolarDay
+    let scene: WeatherScene
+    /// Gives each launch clouds of its own. A launch looks the same in the list and on its page.
+    var seed = 0.0
+    /// Fits the sun and clouds to a list row.
+    var isCompact = false
 
-    init(launch: Launch, isCompact: Bool = false) {
-        self.solarDay = SolarDay(date: launch.net, coordinate: launch.location.coordinate, timeZone: launch.timeZone)
-        self.weather = launch.weather
-        self.isCompact = isCompact
-    }
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityDimFlashingLights) private var dimFlashingLights
+
+    /// The shader works with small numbers, so time counts from when the app started.
+    private static let start = Date.now
 
     var body: some View {
         ZStack {
-            SkyView(solarDay: solarDay, isCompact: isCompact)
-            if let weather, weather.isOvercast {
-                weather.overcastColor
-            } else if solarDay.isSunUp {
-                SunView(progress: solarDay.time)
+            SkyView(solarDay: solarDay, scene: scene, isCompact: isCompact)
+            if solarDay.isNight && scene.clearness > 0.05 {
+                StarsView().opacity(scene.clearness)
             }
-            if solarDay.isNight { StarsView() }
-            if let weather {
-                // Around dawn and dusk the forecast can call it night a little longer than the sun does.
-                let isDarkOvercast = weather.isOvercast && !weather.isDaylight
-                let tint = isDarkOvercast ? Color.darkCloudStart : solarDay.color(
-                    night: .darkCloudStart, sunrise: .sunriseCloudStart, day: .lightCloudStart, sunset: .sunsetCloudStart)
-                CloudsView(thickness: weather.cloudThickness, topTint: tint, bottomTint: tint)
-                    .id(weather.cloudThickness)
-
-                if weather.isDaylight {
-                    switch weather.cloudThickness {
-                    case .regular, .thick, .ultra:
-                        Color.black.opacity(0.15)
-                    case .light:
-                        Color.black.opacity(0.1)
-                    default:
-                        EmptyView()
-                    }
-                }
+            // The shader draws only what moves. A clear night has nothing but stars.
+            if solarDay.isSunUp || scene != .clear {
+                weather
             }
         }
     }
+
+    private var weather: some View {
+        GeometryReader { proxy in
+            TimelineView(.animation(minimumInterval: frameInterval, paused: reduceMotion)) { timeline in
+                Rectangle()
+                    .colorEffect(shader(size: proxy.size, time: timeline.date.timeIntervalSince(Self.start)))
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    /// Clouds drift slowly enough for half the frame rate that rain needs.
+    private var frameInterval: Double {
+        scene.rain + scene.snow + scene.hail > 0 ? 1.0 / 60 : 1.0 / 30
+    }
+
+    private func shader(size: CGSize, time: Double) -> Shader {
+        let palette = WeatherPalette(scene: scene, solarDay: solarDay)
+        let sun = sunPosition(in: size)
+        let canFlash = !reduceMotion && !dimFlashingLights
+
+        return ShaderLibrary.weather(
+            .float2(size),
+            .float(time.truncatingRemainder(dividingBy: 1800)),
+            .float(seed),
+            .float4(Double(sun.x), Double(sun.y), solarDay.isSunUp ? scene.clearness : 0, isCompact ? 150 : 250),
+            .color(Color(palette.sun)),
+            .float4(scene.cloudCover, 0.95, scene.wind, 0.75 + 0.45 * scene.overcast),
+            .color(Color(palette.cloudLight)),
+            .color(Color(palette.cloudShade)),
+            .float4(scene.rain, scene.snow, scene.hail, canFlash ? scene.lightning : 0),
+            .color(Color(palette.haze)),
+            .float(scene.haze),
+            .float(isCompact ? 0.6 : 1),
+            .image(Image(decorative: "noise"))
+        )
+    }
+
+    /// The sun climbs until noon and sinks again, on the right so that it stays clear of the title.
+    private func sunPosition(in size: CGSize) -> CGPoint {
+        let height = sin(solarDay.sunProgress * .pi)
+        return CGPoint(
+            x: size.width * (0.58 + 0.32 * solarDay.sunProgress),
+            y: size.height * (isCompact ? 0.62 - 0.62 * height : 0.48 - 0.46 * height)
+        )
+    }
 }
+
+extension WeatherAnimationView {
+    init(launch: Launch, isCompact: Bool = false) {
+        self.init(
+            solarDay: SolarDay(date: launch.net, coordinate: launch.location.coordinate, timeZone: launch.timeZone),
+            scene: WeatherScene(weather: launch.weather),
+            seed: Double(launch.code.unicodeScalars.reduce(0) { ($0 * 31 + Int($1.value)) % 1000 }) / 100,
+            isCompact: isCompact
+        )
+    }
+}
+
+#if DEBUG
+/// Every condition, by day and by night.
+#Preview {
+    let coordinate = CLLocationCoordinate2D(latitude: 28.56, longitude: -80.58)
+    let timeZone = TimeZone(identifier: "America/New_York")!
+    let noon = Date(timeIntervalSince1970: 1_798_218_000)
+
+    ScrollView {
+        LazyVGrid(columns: [GridItem(), GridItem()]) {
+            ForEach(WeatherCondition.allCases, id: \.self) { condition in
+                ForEach([0.0, 12], id: \.self) { hours in
+                    WeatherAnimationView(
+                        solarDay: SolarDay(date: noon + hours * 3600, coordinate: coordinate, timeZone: timeZone),
+                        scene: WeatherScene(condition: condition, cloudCover: 0.4),
+                        isCompact: true
+                    )
+                    .frame(height: 120)
+                    .overlay { Text(condition.description).foregroundStyle(.white) }
+                    .clipShape(.rect(cornerRadius: 15))
+                }
+            }
+        }
+        .padding()
+    }
+}
+#endif
