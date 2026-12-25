@@ -21,9 +21,9 @@ struct LaunchDetailView: View {
                         .bold()
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
-                         .shadow(color: .black.opacity(0.2), radius: 2)
+                         .shadow(color: .black.opacity(0.4), radius: 2)
                     FormattedDateView(schedule: launch.schedule, timeZone: usePadTimeZone ? launch.timeZone : .current)
-                     .shadow(color: .black.opacity(0.2), radius: 2)
+                     .shadow(color: .black.opacity(0.4), radius: 2)
                     if launch.net > .now {
                         HStack {
                             if launch.schedule.hasTime {

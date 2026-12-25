@@ -72,7 +72,6 @@ struct LaunchList: View {
                 .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         }
         .listStyle(.plain)
-        .listRowSpacing(-6)
         .animation(.default, value: futureLaunches)
         .animation(.default, value: pastLaunches)
     }
@@ -81,6 +80,8 @@ struct LaunchList: View {
         LaunchRow(launch: launch)
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
+            // The default insets differ between iOS versions. These leave 10 points between launches.
+            .listRowInsets(EdgeInsets(top: 5, leading: 16, bottom: 5, trailing: 16))
             .matchedTransitionSource(id: launch.id, in: namespace) { source in
                 source.clipShape(RoundedRectangle(cornerRadius: 15))
             }

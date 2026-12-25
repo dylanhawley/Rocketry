@@ -5,7 +5,7 @@
 //  Created by Dylan Hawley on 11/5/24.
 //
 
-import SwiftUI
+import Foundation
 import WeatherKit
 
 struct WeatherModel: Codable {
@@ -49,33 +49,6 @@ struct WeatherModel: Codable {
     ///
     /// The amount of light and weather conditions like fog, mist, and smog affect visibility.
     var visibility: Double
-    
-    /// Whether clouds hide the sky.
-    var isOvercast: Bool {
-        [.regular, .thick, .ultra].contains(cloudThickness)
-    }
-
-    /// The color that stands in for the sky when it is overcast.
-    var overcastColor: Color {
-        isDaylight
-            ? Color(hue: 0.58, saturation: 0.15, brightness: 0.74)
-            : Color(hue: 0.62, saturation: 0.33, brightness: 0.24)
-    }
-
-    var cloudThickness: Cloud.Thickness {
-        switch cloudCover {
-            case 0.125...0.375:
-                return .thin
-            case 0.375...0.625:
-                return .light
-            case 0.625...0.875:
-                return .regular
-            case 0.875...1:
-                return .thick
-            default:
-                return .none
-        }
-    }
 }
 
 extension WeatherModel {

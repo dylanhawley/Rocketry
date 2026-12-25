@@ -151,11 +151,7 @@ struct Rocketry_Widget: Widget {
             Rocketry_WidgetEntryView(entry: entry)
                 .containerBackground(for: .widget) {
                     if let launch = entry.launch {
-                        if let weather = launch.weather, weather.isOvercast {
-                            weather.overcastColor
-                        } else {
-                            SkyView(launch: launch)
-                        }
+                        SkyView(launch: launch)
                     } else {
                         Color.black
                     }

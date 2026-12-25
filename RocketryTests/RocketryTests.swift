@@ -5,6 +5,7 @@
 
 import CoreLocation
 import SwiftData
+import WeatherKit
 import XCTest
 @testable import Rocketry
 
@@ -240,8 +241,70 @@ final class SolarDayTests: XCTestCase {
         XCTAssertFalse(summer.isNight)
     }
 
+    func testSunIsHigherInSummer() {
+        let summer = solarDay("2026-06-21T17:22:00Z", latitude: 28.56, longitude: -80.58, timeZone: "America/New_York")
+        XCTAssertEqual(summer.sunAltitude, 84.9, accuracy: 0.5)
+        let winter = solarDay("2026-12-25T17:22:00Z", latitude: 28.56, longitude: -80.58, timeZone: "America/New_York")
+        XCTAssertEqual(winter.sunAltitude, 38.0, accuracy: 0.5)
+    }
+
+    func testSunIsOnTheHorizonAtSunset() {
+        let sunset = solarDay("2026-12-25T22:32:00Z", latitude: 28.56, longitude: -80.58, timeZone: "America/New_York")
+        XCTAssertEqual(sunset.sunAltitude, -0.8, accuracy: 0.5)
+        XCTAssertEqual(sunset.time, sunset.sunset, accuracy: 3.0 / (24 * 60))
+    }
+
+    func testLaunchWithoutATimeGetsADaytimeSky() throws {
+        // The fixture's pad is in New Zealand, where this is 1 AM.
+        let result = try XCTUnwrap(LaunchResultCollection.decode(page([launchJSON(id: "a")])).results.first)
+        let launch = Launch(from: result)
+        launch.net = ISO8601DateFormatter().date(from: "2026-12-24T12:00:00Z")!
+        launch.weather = WeatherModel(
+            cloudCover: 1, condition: .rain, symbolName: "cloud.rain", humidity: 0, isDaylight: false,
+            precipitationChance: 1, temperature: 20, apparentTemperature: 20, uvIndex: 0, visibility: 30_000)
+
+        launch.net_precision = .month
+        XCTAssertTrue(SolarDay(launch: launch).isSunUp)
+        XCTAssertEqual(WeatherScene(launch: launch), .clear)
+
+        launch.net_precision = .minute
+        XCTAssertTrue(SolarDay(launch: launch).isNight)
+        XCTAssertGreaterThan(WeatherScene(launch: launch).rain, 0)
+    }
+
     func testSummerNightThatNeverGetsFullyDark() {
         assertAscending(solarDay("2026-06-21T10:00:00Z", latitude: 62.9, longitude: 40.5, timeZone: "Europe/Moscow"))
+    }
+}
+
+final class WeatherSceneTests: XCTestCase {
+    private func scene(_ condition: WeatherCondition, cloudCover: Double = 0) -> WeatherScene {
+        WeatherScene(condition: condition, cloudCover: cloudCover)
+    }
+
+    func testFallingWeatherHasClouds() {
+        for condition in WeatherCondition.allCases {
+            let scene = scene(condition)
+            if scene.rain + scene.snow + scene.hail + scene.lightning > 0 {
+                XCTAssertGreaterThan(scene.cloudCover, 0.3, "\(condition)")
+            }
+        }
+    }
+
+    func testSunShowsThroughSunShowers() {
+        XCTAssertGreaterThan(scene(.sunShowers, cloudCover: 1).clearness, 0.5)
+        XCTAssertLessThan(scene(.rain).clearness, 0.1)
+    }
+
+    func testCloudCoverComesFromTheForecast() {
+        XCTAssertEqual(scene(.partlyCloudy, cloudCover: 0.4).cloudCover, 0.4)
+        XCTAssertEqual(WeatherScene(weather: nil), .clear)
+    }
+
+    func testStormsAreDarkerThanRain() {
+        XCTAssertGreaterThan(scene(.thunderstorms).gloom, scene(.rain).gloom)
+        XCTAssertGreaterThan(scene(.thunderstorms).lightning, 0)
+        XCTAssertEqual(scene(.rain).lightning, 0)
     }
 }
 
