@@ -30,9 +30,17 @@ struct Provider: TimelineProvider {
         SimpleEntry(date: .now, launch: nil)
     }
 
+    /// Only the Home Screen shows the sky.
+    @MainActor
+    private func weatherImage(for launch: Launch?, in context: Context) -> UIImage? {
+        guard context.family == .systemSmall, let launch else { return nil }
+        return StillWeather(launch: launch)?.image(size: context.displaySize)
+    }
+
     func getSnapshot(in context: Context, completion: @escaping @Sendable (SimpleEntry) -> Void) {
         Task { @MainActor in
-            completion(SimpleEntry(date: .now, launch: nextLaunch()))
+            let launch = nextLaunch()
+            completion(SimpleEntry(date: .now, launch: launch, weatherImage: weatherImage(for: launch, in: context)))
         }
     }
 
@@ -46,9 +54,12 @@ struct Provider: TimelineProvider {
             let now = Date.now
             let launch = nextLaunch(after: now)
             let timeline = WidgetTimeline(now: now, net: launch?.net)
-            var entries = timeline.dates.map { SimpleEntry(date: $0, launch: launch) }
+            let weatherImage = weatherImage(for: launch, in: context)
+            var entries = timeline.dates.map { SimpleEntry(date: $0, launch: launch, weatherImage: weatherImage) }
             if let launch, timeline.end == launch.net {
-                entries.append(SimpleEntry(date: launch.net, launch: nextLaunch(after: launch.net)))
+                let following = nextLaunch(after: launch.net)
+                entries.append(SimpleEntry(
+                    date: launch.net, launch: following, weatherImage: self.weatherImage(for: following, in: context)))
             }
             completion(Timeline(entries: entries, policy: .after(timeline.end)))
         }
@@ -58,10 +69,13 @@ struct Provider: TimelineProvider {
 struct SimpleEntry: TimelineEntry {
     let date: Date
     let launch: Launch?
+    /// The sun, clouds, rain and so on, drawn once and shared by the entries of a launch.
+    var weatherImage: UIImage?
 }
 
 struct Rocketry_WidgetEntryView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var renderingMode
     var entry: Provider.Entry
 
     @ViewBuilder
@@ -111,7 +125,11 @@ struct Rocketry_WidgetEntryView: View {
     }
 
     private func small(_ launch: Launch, countdown: Countdown) -> some View {
-        VStack(alignment: .leading) {
+        // A tinted or clear Home Screen has no sky, and would turn the shadows into smudges.
+        let isOverSky = renderingMode == .fullColor
+        let shadow = Color.black.opacity(isOverSky ? 0.5 : 0)
+
+        return VStack(alignment: .leading) {
             HStack {
                 Text(countdown.number)
                     .font(.title)
@@ -123,15 +141,23 @@ struct Rocketry_WidgetEntryView: View {
                 Spacer()
                 if let weather = launch.weather { Image(systemName: weather.symbolName) }
             }
+            .shadow(color: shadow, radius: 2)
             .padding(.bottom, 2)
-            Text(dateText(for: launch))
-                .font(.caption)
-                .padding(.bottom, 8)
+            Group {
+                if isOverSky {
+                    Text(dateText(for: launch)).skyTinted()
+                } else {
+                    Text(dateText(for: launch))
+                }
+            }
+            .font(.caption.weight(.medium))
+            .padding(.bottom, 8)
             Spacer()
             Text(launch.mission)
                 .font(.headline)
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
+                .shadow(color: shadow, radius: 2)
         }
         .padding()
         .foregroundColor(.white)
@@ -151,7 +177,12 @@ struct Rocketry_Widget: Widget {
             Rocketry_WidgetEntryView(entry: entry)
                 .containerBackground(for: .widget) {
                     if let launch = entry.launch {
-                        SkyView(launch: launch)
+                        SkyView(launch: launch, isCompact: true)
+                            .overlay {
+                                if let image = entry.weatherImage {
+                                    Image(uiImage: image).resizable()
+                                }
+                            }
                     } else {
                         Color.black
                     }
