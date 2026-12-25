@@ -58,11 +58,12 @@ struct FormattedDateView: View {
             }
             Spacer()
             let timeString = schedule.timeText(in: timeZone)
+            let shadow = Color.black.opacity(isDateSkyTinted ? 0.5 : 0)
             if schedule.hasTime, let amPmRange = timeString.range(of: "AM") ?? timeString.range(of: "PM") {
                 let amPm = Text(timeString[amPmRange.lowerBound...]).font(.system(size: 12))
-                Text("\(String(timeString[..<amPmRange.lowerBound]))\(amPm)")
+                Text("\(String(timeString[..<amPmRange.lowerBound]))\(amPm)").shadow(color: shadow, radius: 2)
             } else {
-                Text(timeString)
+                Text(timeString).shadow(color: shadow, radius: 2)
             }
         }
     }
@@ -74,6 +75,8 @@ private extension Text {
     func skyTinted() -> some View {
         foregroundStyle(Color(red: 235 / 255, green: 235 / 255, blue: 245 / 255).opacity(0.6))
             .blendMode(.plusLighter)
+            // A shadow would be brightened away with the text, so this blurred copy darkens the sky instead.
+            .background { foregroundStyle(.black.opacity(0.5)).blur(radius: 2).accessibilityHidden(true) }
     }
 }
 
