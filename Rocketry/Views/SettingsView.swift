@@ -13,7 +13,6 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                
                 Section {
                     NavigationLink(destination: GoodToWatchSettingsView()) {
                         Label("Good to Watch Conditions", systemImage: "eye.fill")
