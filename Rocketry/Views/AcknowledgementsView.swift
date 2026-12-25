@@ -9,17 +9,8 @@ import SwiftUI
 import WeatherKit
 
 struct AcknowledgementsView: View {
-    let weatherManager = WeatherManager.shared
     @State private var attribution: WeatherAttribution?
-    
-    private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "N/A"
-    }
-    
-    private var buildNumber: String {
-        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "N/A"
-    }
-    
+
     var body: some View {
         Form {
             Section() {
@@ -47,11 +38,7 @@ struct AcknowledgementsView: View {
             }
         }
         .navigationTitle("Acknowledgements")
-        .task {
-            Task.detached { @MainActor in
-                attribution = await weatherManager.weatherAttribution()
-            }
-        }
+        .task { attribution = try? await WeatherService.shared.attribution }
     }
 }
 

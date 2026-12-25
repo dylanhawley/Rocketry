@@ -9,7 +9,6 @@ import SwiftUI
 import WeatherKit
 
 struct AttributionView: View {
-    let weatherManager = WeatherManager.shared
     @State private var attribution: WeatherAttribution?
 
     var body: some View {
@@ -35,11 +34,7 @@ struct AttributionView: View {
         }
         .font(.footnote)
         .foregroundStyle(.secondary)
-        .task {
-            Task.detached { @MainActor in
-                attribution = await weatherManager.weatherAttribution()
-            }
-        }
+        .task { attribution = try? await WeatherService.shared.attribution }
     }
 }
 

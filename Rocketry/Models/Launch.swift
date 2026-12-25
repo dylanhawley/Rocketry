@@ -137,14 +137,6 @@ extension Launch {
     }
 }
 
-/// A convenience for accessing a launch in an array by its identifier.
-extension Array where Element: Launch {
-    // Gets the first launch in the array with the specified ID, if any.
-    subscript(id: Launch.ID?) -> Launch? {
-        first { $0.id == id }
-    }
-}
-
 // A string represenation of the launch.
 extension Launch: CustomStringConvertible {
     var description: String {

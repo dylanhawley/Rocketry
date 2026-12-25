@@ -78,15 +78,17 @@ extension LaunchResultCollection {
     /// The launch service allows 15 requests an hour, so nothing is downloaded if the last
     /// successful refresh is more recent than `minimumInterval`.
     /// - Parameter canDelete: Pass `false` while a launch is on screen, since it could be the one deleted.
+    /// - Returns: Whether anything was downloaded.
     @MainActor
+    @discardableResult
     static func refresh(
         modelContext: ModelContext,
         minimumInterval: TimeInterval = 0,
         canDelete: Bool = true
-    ) async throws {
+    ) async throws -> Bool {
         if let lastRefresh = AppSettings.lastRefresh,
            abs(lastRefresh.timeIntervalSinceNow) < minimumInterval {
-            return
+            return false
         }
 
         logger.debug("Refreshing the data store...")
@@ -97,19 +99,33 @@ extension LaunchResultCollection {
         AppSettings.lastRefresh = .now
 
         // The launches are already on screen by now; the weather fills in as it arrives.
-        for launch in launches where launch.needsWeather() {
-            let location = CLLocation(latitude: launch.location.latitude, longitude: launch.location.longitude)
-            let hour: WeatherQuery = .hourly(startDate: launch.net, endDate: launch.net.addingTimeInterval(3600))
-            do {
-                if let weather = try await WeatherService.shared.weather(for: location, including: hour).first {
-                    launch.weather = WeatherModel(hourWeather: weather)
-                }
-            } catch {
-                logger.error("Weather for \(launch.code): \(error.localizedDescription)")
+        let pending = launches.filter { $0.needsWeather() }
+        await withTaskGroup(of: (Int, WeatherModel?).self) { group in
+            for (index, launch) in pending.enumerated() {
+                let coordinate = launch.location.coordinate
+                let date = launch.net
+                group.addTask { (index, await forecast(for: coordinate, at: date)) }
+            }
+            for await (index, weather) in group {
+                if let weather { pending[index].weather = weather }
             }
         }
         try modelContext.save()
         logger.debug("Refresh complete.")
+        return true
+    }
+
+    /// The weather during the hour after a date, or `nil` if it could not be loaded.
+    private static func forecast(for coordinate: CLLocationCoordinate2D, at date: Date) async -> WeatherModel? {
+        let location = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
+        let hour: WeatherQuery = .hourly(startDate: date, endDate: date.addingTimeInterval(3600))
+        do {
+            return try await WeatherService.shared.weather(for: location, including: hour).first
+                .map { WeatherModel(hourWeather: $0) }
+        } catch {
+            logger.error("Weather at \(coordinate.latitude), \(coordinate.longitude): \(error.localizedDescription)")
+            return nil
+        }
     }
 
     /// Saves the downloaded launches and returns the stored ones.
