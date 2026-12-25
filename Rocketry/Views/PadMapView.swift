@@ -18,7 +18,7 @@ struct PadMapView: View {
             Label((visibility == nil ? "Launch Pad" : "Visibility").uppercased(),
                   systemImage: visibility == nil ? "mappin" : "eye.fill")
             .font(Font.system(size: 12))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.white.opacity(0.75))
             .fontWeight(.semibold)
             .labelStyle(CustomLabel(spacing: 4))
             

@@ -30,7 +30,7 @@ struct ConditionsView: View {
             VStack(alignment: .leading, spacing: 10) {
                 Label("Cloud Cover".uppercased(), systemImage: "cloud.fill")
                 .font(Font.system(size: 12))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.white.opacity(0.75))
                 .fontWeight(.semibold)
                 .labelStyle(CustomLabel(spacing: 4))
                 Text("\(Int((weather.cloudCover * 100).rounded()))%")
@@ -43,7 +43,7 @@ struct ConditionsView: View {
             VStack(alignment: .leading, spacing: 10) {
                 Label("Precipitation".uppercased(), systemImage: "drop.fill")
                 .font(Font.system(size: 12))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.white.opacity(0.75))
                 .fontWeight(.semibold)
                 .labelStyle(CustomLabel(spacing: 4))
                 Text("\(Int((weather.precipitationChance * 100).rounded()))%")

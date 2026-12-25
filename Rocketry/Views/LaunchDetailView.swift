@@ -87,8 +87,8 @@ extension View {
     func infoCard() -> some View {
         background {
             RoundedRectangle(cornerRadius: 16)
-                .fill(.ultraThinMaterial)
-                .opacity(0.5)
+                .fill(.black.opacity(0.4))
+                .strokeBorder(.white.opacity(0.15), lineWidth: 0.5)
         }
     }
 }
