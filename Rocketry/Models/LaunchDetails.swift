@@ -15,7 +15,7 @@ final class LaunchDetails {
     static let shared = LaunchDetails()
 
     /// How long details stay fresh. Watching a launch closely then takes 10 requests an hour.
-    static let lifetime: TimeInterval = 6 * 60
+    nonisolated static let lifetime: TimeInterval = 6 * 60
 
     private var details: [String: LaunchDetailed] = [:]
     @ObservationIgnored private var attempts: [String: Date] = [:]

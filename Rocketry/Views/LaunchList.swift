@@ -12,6 +12,7 @@ struct LaunchList: View {
     @Query private var futureLaunches: [Launch]
     @Query private var pastLaunches: [Launch]
     @Namespace private var namespace
+    @State private var playing: PlayingWebcast?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.modelContext) private var modelContext
 
@@ -80,6 +81,7 @@ struct LaunchList: View {
         .animation(.default, value: futureLaunches)
         .animation(.default, value: pastLaunches)
         .animation(.default, value: liveLaunch)
+        .missionView(for: $playing)
         .task(id: [scenePhase == .active, onlyUSLaunches]) { await followWebcasts() }
     }
 
@@ -109,7 +111,7 @@ struct LaunchList: View {
     private func liveRow(for launch: Launch, webcast: LaunchDetailed.VidURL) -> some View {
         styled(LiveLaunchRow(launch: launch), for: launch)
             .overlay(alignment: .bottomTrailing) {
-                WatchButton(launch: launch, webcast: webcast, isCompact: true)
+                WatchButton(launch: launch, webcast: webcast, playing: $playing, isCompact: true)
                     .padding(.trailing, 14)
                     .padding(.bottom, 16)
             }

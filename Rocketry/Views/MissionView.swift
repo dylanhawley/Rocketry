@@ -37,7 +37,7 @@ struct MissionView: View {
                 VStack(spacing: 16) {
                     header
                     if launch.schedule.hasTime {
-                        TimelineView(.periodic(from: launch.net, by: 1)) { timeline in
+                        TimelineView(.periodic(from: MissionClock.timelineStart(for: launch.net), by: 1)) { timeline in
                             VStack(spacing: 16) {
                                 if !isOver(at: timeline.date) { clock(at: timeline.date) }
                                 if let steps = details?.flightSteps, !steps.isEmpty {

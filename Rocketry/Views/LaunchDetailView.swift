@@ -10,6 +10,7 @@ import SwiftUI
 struct LaunchDetailView: View {
     let launch: Launch
     @State private var photo: UIImage?
+    @State private var playing: PlayingWebcast?
     @AppStorage("usePadTimeZone") private var usePadTimeZone: Bool = false
 
     /// How tall the photo is, and how much of that stays free above the watch button.
@@ -23,7 +24,7 @@ struct LaunchDetailView: View {
             ScrollView {
                 VStack(spacing: 16) {
                     if let photo, let webcast = details?.featuredVideo {
-                        WebcastSection(launch: launch, webcast: webcast)
+                        WebcastSection(launch: launch, webcast: webcast, playing: $playing)
                             .padding(.top, max(photoClearance - proxy.safeAreaInsets.top, 0))
                             .background(alignment: .top) {
                                 FadingPhoto(image: photo)
@@ -35,7 +36,7 @@ struct LaunchDetailView: View {
                     }
                     header
                     if photo == nil, let webcast = details?.featuredVideo {
-                        WebcastSection(launch: launch, webcast: webcast)
+                        WebcastSection(launch: launch, webcast: webcast, playing: $playing)
                     }
 
                     // Launch details
@@ -55,6 +56,7 @@ struct LaunchDetailView: View {
             .ignoresSafeArea()
         )
         .task { await LaunchDetails.shared.follow(launch) }
+        .missionView(for: $playing)
         .task(id: photoSource) { await loadPhoto() }
     }
 

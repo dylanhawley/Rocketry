@@ -7,20 +7,36 @@
 
 import SwiftUI
 
+/// A webcast that is playing inside the app.
+struct PlayingWebcast: Identifiable {
+    let launch: Launch
+    let webcast: LaunchDetailed.VidURL
+
+    var id: String { launch.code }
+}
+
+extension View {
+    /// Shows the playing webcast. This belongs on a view that stays, unlike the watch button,
+    /// which goes away when a stream ends and would take the player with it.
+    func missionView(for playing: Binding<PlayingWebcast?>) -> some View {
+        fullScreenCover(item: playing) { MissionView(launch: $0.launch, webcast: $0.webcast) }
+    }
+}
+
 /// Opens a launch's webcast: inside the app if it can play there, and otherwise where it is hosted.
 struct WatchButton: View {
     let launch: Launch
     let webcast: LaunchDetailed.VidURL
+    @Binding var playing: PlayingWebcast?
     /// Leaves out the longer text, to fit a list row.
     var isCompact = false
 
-    @State private var isWatching = false
     @Environment(\.openURL) private var openURL
 
     var body: some View {
         Button {
             if webcast.youTubeID != nil {
-                isWatching = true
+                playing = PlayingWebcast(launch: launch, webcast: webcast)
             } else if let destination = webcast.destination {
                 openURL(destination)
             }
@@ -36,9 +52,6 @@ struct WatchButton: View {
         .glassEffect(.regular.interactive(), in: .capsule)
         .accessibilityLabel(title)
         .accessibilityHint("\(webcast.source)\(webcast.youTubeID == nil ? ", opens outside Rocketry" : "")")
-        .fullScreenCover(isPresented: $isWatching) {
-            MissionView(launch: launch, webcast: webcast)
-        }
     }
 
     private var title: String {
@@ -51,11 +64,12 @@ struct WatchButton: View {
 struct WebcastSection: View {
     let launch: Launch
     let webcast: LaunchDetailed.VidURL
+    @Binding var playing: PlayingWebcast?
     @AppStorage("usePadTimeZone") private var usePadTimeZone: Bool = false
 
     var body: some View {
         VStack(spacing: 10) {
-            WatchButton(launch: launch, webcast: webcast)
+            WatchButton(launch: launch, webcast: webcast, playing: $playing)
             HStack(spacing: 6) {
                 if webcast.isLive { LiveBadge() }
                 Text(caption)

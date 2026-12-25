@@ -59,6 +59,11 @@ enum MissionClock {
         return (offset < 0 ? "T−" : "T+") + time
     }
 
+    /// Where a timeline should start to change in step with the clock. It has to be in the past.
+    static func timelineStart(for net: Date) -> Date {
+        net.addingTimeInterval(-10 * 365 * 86_400)
+    }
+
     /// Rounded up, so that the clock reaches zero at liftoff.
     private static func seconds(from date: Date, to net: Date) -> Int {
         Int(net.timeIntervalSince(date).rounded(.up))

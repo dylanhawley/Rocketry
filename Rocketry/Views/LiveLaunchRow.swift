@@ -28,7 +28,7 @@ struct LiveLaunchRow: View {
             Spacer()
             HStack(spacing: 8) {
                 LiveBadge()
-                TimelineView(.periodic(from: launch.net, by: 1)) { timeline in
+                TimelineView(.periodic(from: MissionClock.timelineStart(for: launch.net), by: 1)) { timeline in
                     Text(status(at: timeline.date)).monospacedDigit()
                 }
                 .font(.system(size: 15, weight: .semibold))
