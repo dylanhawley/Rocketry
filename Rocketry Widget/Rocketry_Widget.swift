@@ -62,6 +62,7 @@ struct SimpleEntry: TimelineEntry {
 
 struct Rocketry_WidgetEntryView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var renderingMode
     var entry: Provider.Entry
 
     @ViewBuilder
@@ -110,31 +111,50 @@ struct Rocketry_WidgetEntryView: View {
         }
     }
 
+    /// Laid out like Apple Weather's widget: a name, one large figure, and the details at the bottom.
     private func small(_ launch: Launch, countdown: Countdown) -> some View {
-        VStack(alignment: .leading) {
-            HStack {
-                Text(countdown.number)
-                    .font(.title)
-                    .bold()
-                    .minimumScaleFactor(0.1)
-                Text(countdown.unit)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.1)
-                Spacer()
-                if let weather = launch.weather { Image(systemName: weather.symbolName) }
-            }
-            .padding(.bottom, 2)
-            Text(dateText(for: launch))
-                .font(.caption)
-                .padding(.bottom, 8)
-            Spacer()
-            Text(launch.mission)
-                .font(.headline)
+        // A tinted or clear Home Screen has no sky, and would turn the shadows into smudges.
+        let isOverSky = renderingMode == .fullColor
+        let shadow = Color.black.opacity(isOverSky ? 0.5 : 0)
+
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(launch.mission.removingParenthesizedText())
+                .font(.system(size: 15, weight: .semibold))
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
+                .shadow(color: shadow, radius: 2)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(countdown.number)
+                    .font(.system(size: 44, weight: .light))
+                Text(countdown.unit)
+                    .font(.system(size: 13, weight: .semibold))
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .shadow(color: shadow, radius: 2)
+            Spacer(minLength: 0)
+            if let weather = launch.weather {
+                Image(systemName: weather.symbolName)
+                    .symbolVariant(.fill)
+                    .symbolRenderingMode(.multicolor)
+                    .font(.system(size: 15))
+                    .shadow(color: shadow, radius: 2)
+                    .padding(.bottom, 3)
+            }
+            Group {
+                if isOverSky {
+                    Text(dateText(for: launch)).skyTinted()
+                } else {
+                    Text(dateText(for: launch))
+                }
+            }
+            .font(.system(size: 13, weight: .semibold))
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .padding()
-        .foregroundColor(.white)
+        .foregroundStyle(.white)
     }
 
     private func dateText(for launch: Launch) -> String {
@@ -151,7 +171,13 @@ struct Rocketry_Widget: Widget {
             Rocketry_WidgetEntryView(entry: entry)
                 .containerBackground(for: .widget) {
                     if let launch = entry.launch {
-                        SkyView(launch: launch)
+                        SkyView(launch: launch, isCompact: true)
+                            .overlay {
+                                if launch.schedule.hasTime {
+                                    // Keeps the date readable on a bright sky.
+                                    LinearGradient(colors: [.clear, .black.opacity(0.22)], startPoint: .center, endPoint: .bottom)
+                                }
+                            }
                     } else {
                         Color.black
                     }

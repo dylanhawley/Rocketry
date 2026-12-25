@@ -69,6 +69,8 @@
 		C0DE0000000000000000000F /* RocketryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE0000000000000000000E /* RocketryTests.swift */; };
 		C0DE00000000000000000102 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000101 /* PrivacyInfo.xcprivacy */; };
 		C0DE00000000000000000104 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000103 /* PrivacyInfo.xcprivacy */; };
+		A957710B2EF0000000C2C7F3 /* SkyTint.swift in Sources */ = {isa = PBXBuildFile; fileRef = A957710A2EF0000000C2C7F3 /* SkyTint.swift */; };
+		A957710C2EF0000000C2C7F3 /* SkyTint.swift in Sources */ = {isa = PBXBuildFile; fileRef = A957710A2EF0000000C2C7F3 /* SkyTint.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -156,6 +158,7 @@
 		C0DE00000000000000000010 /* RocketryTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RocketryTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0DE00000000000000000101 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		C0DE00000000000000000103 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A957710A2EF0000000C2C7F3 /* SkyTint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkyTint.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -193,6 +196,7 @@
 				A95762792CC6CBC800C2C7F3 /* SkyView.swift */,
 				A95770002EF0000000C2C7F3 /* WeatherScene.swift */,
 				A95770032EF0000000C2C7F3 /* Weather.metal */,
+				A957710A2EF0000000C2C7F3 /* SkyTint.swift */,
 				A95762922CCDF8CA00C2C7F3 /* Star.swift */,
 				A95762982CCDF9B900C2C7F3 /* StarsView.swift */,
 				A957629A2CCDF9DF00C2C7F3 /* Meteor.swift */,
@@ -466,6 +470,7 @@
 				A92D4B3C2C3E5B7700DA7E2C /* Location.swift in Sources */,
 				A96770472CF7D92B00791EBE /* WeatherAnimationView.swift in Sources */,
 				A957627A2CC6CBC800C2C7F3 /* SkyView.swift in Sources */,
+				A957710B2EF0000000C2C7F3 /* SkyTint.swift in Sources */,
 				A95770012EF0000000C2C7F3 /* WeatherScene.swift in Sources */,
 				A95770042EF0000000C2C7F3 /* Weather.metal in Sources */,
 				A9A70C082D23CB100084511C /* AcknowledgementsView.swift in Sources */,
@@ -493,6 +498,7 @@
 				C0DE00000000000000000006 /* LaunchSchedule.swift in Sources */,
 				C0DE00000000000000000003 /* AppSettings.swift in Sources */,
 				A957627B2CC6CBC800C2C7F3 /* SkyView.swift in Sources */,
+				A957710C2EF0000000C2C7F3 /* SkyTint.swift in Sources */,
 				A95770022EF0000000C2C7F3 /* WeatherScene.swift in Sources */,
 				A9A70BFF2D21BF340084511C /* ViewingPreferences.swift in Sources */,
 				A9F1E2A82CA283F80048BC1A /* PreviewSampleData.swift in Sources */,
@@ -663,7 +669,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Rocketry/Rocketry.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_ASSET_PATHS = "\"Rocketry/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -700,7 +706,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Rocketry/Rocketry.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_ASSET_PATHS = "\"Rocketry/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -737,7 +743,7 @@
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
 				CODE_SIGN_ENTITLEMENTS = "Rocketry Widget/Rocketry Widget.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Rocketry Widget/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Rocketry Widget";
@@ -769,7 +775,7 @@
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
 				CODE_SIGN_ENTITLEMENTS = "Rocketry Widget/Rocketry Widget.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Rocketry Widget/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Rocketry Widget";
@@ -799,7 +805,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.0;
@@ -818,7 +824,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.0;
