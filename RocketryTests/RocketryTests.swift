@@ -150,6 +150,9 @@ final class WebcastTests: XCTestCase {
         XCTAssertEqual(next(0), 60)
         XCTAssertEqual(next(-600), LaunchDetails.lifetime)
         XCTAssertEqual(next(3600), LaunchDetails.lifetime)
+
+        let fromServer = LaunchDetails.nextLoad(after: last, lifetime: LaunchDetails.serverLifetime, webcastStarts: [])
+        XCTAssertEqual(fromServer.timeIntervalSince(last), 60)
     }
 
     @MainActor
@@ -423,6 +426,86 @@ final class WeatherSceneTests: XCTestCase {
 }
 
 // MARK: - Fixtures
+
+final class LaunchSourceTests: XCTestCase {
+    private var session: URLSession!
+
+    override func setUp() {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [StubProtocol.self]
+        session = URLSession(configuration: configuration)
+        StubProtocol.asked = []
+    }
+
+    private func load() async throws -> (ids: [String], source: LaunchSource) {
+        let (value, source) = try await LaunchSource.load(
+            { $0.listURL() }, session: session, decode: { try LaunchResultCollection.decode($0) })
+        return (value.results.map(\.id), source)
+    }
+
+    func testUsesRocketrysServer() async throws {
+        StubProtocol.answers = ["api.rocketry.app": (200, page([launchJSON(id: "a")]))]
+        let (ids, source) = try await load()
+        XCTAssertEqual(ids, ["a"])
+        XCTAssertEqual(source, .rocketry)
+        XCTAssertEqual(StubProtocol.asked, ["api.rocketry.app"])
+    }
+
+    func testFallsBackToLaunchLibrary() async throws {
+        let library = (200, page([launchJSON(id: "b")]))
+        let failures: [(Int, Data)?] = [nil, (503, Data()), (200, Data("not JSON".utf8))]
+        for failure in failures {
+            StubProtocol.asked = []
+            StubProtocol.answers = ["ll.thespacedevs.com": library]
+            StubProtocol.answers["api.rocketry.app"] = failure
+            let (ids, source) = try await load()
+            XCTAssertEqual(ids, ["b"])
+            XCTAssertEqual(source, .launchLibrary)
+            XCTAssertEqual(StubProtocol.asked, ["api.rocketry.app", "ll.thespacedevs.com"])
+        }
+    }
+
+    func testReportsLaunchLibrarysErrorWhenBothFail() async {
+        StubProtocol.answers = ["api.rocketry.app": (503, Data()), "ll.thespacedevs.com": (429, Data())]
+        do {
+            _ = try await load()
+            XCTFail("Expected an error")
+        } catch DownloadError.rateLimited {
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+    }
+
+    func testDetailAddresses() {
+        XCTAssertEqual(LaunchSource.rocketry.detailURL(code: "x").absoluteString, "https://api.rocketry.app/v1/launches/x")
+        XCTAssertEqual(
+            LaunchSource.launchLibrary.detailURL(code: "x").absoluteString,
+            "https://ll.thespacedevs.com/2.3.0/launches/x/")
+    }
+}
+
+/// Answers requests by host, without a network. A host without an answer can't be reached.
+private final class StubProtocol: URLProtocol {
+    nonisolated(unsafe) static var answers: [String: (Int, Data)] = [:]
+    nonisolated(unsafe) static var asked: [String] = []
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+
+    override func startLoading() {
+        let url = request.url!
+        Self.asked.append(url.host()!)
+        guard let (status, data) = Self.answers[url.host()!] else {
+            client?.urlProtocol(self, didFailWithError: URLError(.cannotConnectToHost))
+            return
+        }
+        let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: data)
+        client?.urlProtocolDidFinishLoading(self)
+    }
+}
 
 private func page(_ launches: [String]) -> Data {
     Data(#"{"count": 1, "next": null, "previous": null, "results": [\#(launches.joined(separator: ","))]}"#.utf8)
