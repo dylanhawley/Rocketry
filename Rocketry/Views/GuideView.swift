@@ -65,6 +65,13 @@ struct GuideView: View {
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
+            // Fades out what is left to scroll to, instead of cutting it off above the button.
+            .mask {
+                VStack(spacing: 0) {
+                    Color.black
+                    LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 24)
+                }
+            }
             // On the scroll view, so that each page starts at its top.
             .id(step)
             .transition(reduceMotion ? AnyTransition.opacity : AnyTransition(.blurReplace))
@@ -113,8 +120,9 @@ struct GuideView: View {
     private var header: some View {
         VStack(spacing: 12) {
             if step == .welcome {
-                Image("rocket.fill")
-                    .font(.system(size: 72))
+                // A copy of the app icon, because an app can't draw its own icon by name.
+                Image("GuideIcon")
+                    .clipShape(.rect(cornerRadius: 27, style: .continuous))
                     .padding(.top, 48)
                     .padding(.bottom, 16)
                     .accessibilityHidden(true)

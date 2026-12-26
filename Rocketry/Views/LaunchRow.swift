@@ -26,6 +26,7 @@ struct LaunchRow: View {
                 if viewingPreferences.isGoodToWatch(launch.weather) {
                     Image(systemName: "eye.fill")
                         .imageScale(.small)
+                        .shadow(color: .black.opacity(0.7), radius: 2)
                         .accessibilityLabel("Good viewing conditions")
                 }
             }
