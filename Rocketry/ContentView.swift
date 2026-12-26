@@ -63,6 +63,7 @@ struct ContentView: View {
                 }
             }
         }
+        .requestsReview(afterClosing: path.last, isSearching: !searchText.isEmpty)
         .onChange(of: scenePhase, initial: true) {
             switch scenePhase {
             case .active:
