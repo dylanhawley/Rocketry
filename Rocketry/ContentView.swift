@@ -36,7 +36,8 @@ struct ContentView: View {
                 refreshError: refreshError,
                 changeFilter: { showingFilter = true }
             )
-            .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search Launches")
+            // At the bottom of the screen on iPhone, like in Apple Weather.
+            .searchable(text: $searchText, placement: .toolbar, prompt: "Search Launches")
             .navigationTitle("Launches")
             .navigationBarTitleDisplayMode(.large)
             .background(LargeTitleExpander())
