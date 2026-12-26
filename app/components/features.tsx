@@ -1,39 +1,87 @@
-import { Calendar, Search, Eye } from "lucide-react"
+import Image from "next/image"
+import { isReleased } from "@/lib/release"
 
-const features = [
+const allFeatures = [
   {
-    icon: <Calendar className="h-6 w-6" />,
-    title: "Launch Calendar",
-    description: "Comprehensive overview of upcoming rocket launches from all major space companies.",
+    since: "1.2.0",
+    title: "Follow a launch live",
+    description: "Play the webcast in the app, with the countdown and flight plan from fueling to landing beside it.",
   },
   {
-    icon: <Search className="h-6 w-6" />,
-    title: "Quick Search",
-    description: "Easily find specific launches, agencies, or locations with powerful search.",
+    since: "1.1.0",
+    title: "Get a reminder",
+    description:
+      "Pick a launch and get a notification 30 minutes before liftoff. If the launch time moves, so does the reminder.",
   },
   {
-    icon: <Eye className="h-6 w-6" />,
-    title: "Mission Details",
-    description: "Access detailed information about each mission, launch site, and space agency.",
+    since: "1.0.0",
+    until: "1.2.0",
+    title: "Open the webcast",
+    description: "When a launch has a video stream, it is one tap away on the launch's page.",
+  },
+  {
+    since: "1.0.0",
+    title: "Read up on the mission",
+    description: "Every launch has its rocket, orbit, status and a short summary of what it is carrying.",
+  },
+  {
+    since: "1.0.0",
+    title: "Search and look back",
+    description: "Find launches by searching, and scroll down for past ones.",
   },
 ]
 
+const features = allFeatures.filter(({ since, until }) => isReleased(since) && !(until && isReleased(until)))
+
 export default function Features() {
   return (
-    <section id="features" className="py-24 px-4 sm:px-6 lg:px-8 border-t border-gray-800">
-      <div className="container mx-auto">
-        <h2 className="text-3xl font-bold text-center mb-16">Everything You Need to Track Space Launches</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-          {features.map((feature, index) => (
-            <div key={index} className="p-6 rounded-2xl bg-gray-900/50 backdrop-blur-sm border border-gray-800">
-              <div className="text-blue-400 mb-4">{feature.icon}</div>
-              <h3 className="text-xl font-semibold mb-2">{feature.title}</h3>
-              <p className="text-gray-400">{feature.description}</p>
+    <section className="gutter relative pb-24 md:pb-32">
+      <div className="mx-auto max-w-6xl">
+        <div className="grid items-center gap-10 md:grid-cols-2 md:gap-16">
+          <div>
+            <h2 className="section-title">Find out how far you can see</h2>
+            <p className="section-text">
+              The map draws the forecast visibility as a circle around the launch pad. If your favorite beach is inside
+              it, haze shouldn&apos;t get in the way.
+            </p>
+            <div className="mt-12 flex items-center gap-6">
+              <Image
+                src="/screens/widget.webp"
+                alt="Rocketry's Home Screen widget, counting down one day to Thuraya 4-NGS."
+                width={439}
+                height={439}
+
+                className="w-36 shrink-0 rounded-[22%] sm:w-44"
+              />
+              <div>
+                <h3 className="text-xl font-semibold">Next launch at a glance</h3>
+                <p className="mt-2 leading-relaxed text-haze">
+                  {isReleased("1.1.0")
+                    ? "Widgets for your Home Screen and Lock Screen count down to it."
+                    : "The Home Screen widget counts down to it."}
+                </p>
+              </div>
+            </div>
+          </div>
+          <Image
+            src="/screens/visibility-map.webp"
+            alt="A map of Cape Canaveral with a 20 mile circle around Space Launch Complex 40, reaching past Titusville and Cocoa Beach."
+            width={918}
+            height={1084}
+
+            className="w-full rounded-3xl"
+          />
+        </div>
+
+        <dl className="mt-20 grid gap-x-12 gap-y-10 sm:grid-cols-2 md:mt-28 md:auto-cols-fr md:grid-flow-col md:grid-cols-none">
+          {features.map(({ title, description }) => (
+            <div key={title}>
+              <dt className="text-xl font-semibold">{title}</dt>
+              <dd className="mt-2 leading-relaxed text-haze">{description}</dd>
             </div>
           ))}
-        </div>
+        </dl>
       </div>
     </section>
   )
 }
-

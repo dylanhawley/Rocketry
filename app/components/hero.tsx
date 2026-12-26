@@ -1,34 +1,30 @@
-import Link from "next/link"
 import Image from "next/image"
+import AppStoreBadge from "./app-store-badge"
+import StarTrails from "./star-trails"
 
 export default function Hero() {
   return (
-    <section className="py-24 px-4 sm:px-6 lg:px-8">
-      <div className="container mx-auto grid md:grid-cols-2 gap-12 items-center">
-        <div className="text-center md:text-left">
-          <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold mb-6 tracking-tight">
-            Your Personal Space Launch Assistant
+    <section className="gutter relative">
+      <div className="hero-sky absolute inset-x-0 -top-24 bottom-0 overflow-hidden" aria-hidden="true">
+        <StarTrails className="hero-trails" />
+      </div>
+      <div className="relative mx-auto grid max-w-6xl items-center gap-12 pt-10 md:grid-cols-[1.15fr_1fr] md:gap-8 md:pt-6">
+        <div className="md:pb-20">
+          <h1 className="font-display text-[clamp(2.6rem,6.2vw,4.6rem)] font-semibold leading-[1.02] tracking-[-0.025em] text-balance">
+            See which launches are worth watching
           </h1>
-          <p className="text-xl sm:text-2xl mb-8 text-gray-400">
-            Track every rocket launch, from SpaceX to Blue Origin. Find launches with ideal viewing conditions.
+          <p className="mb-9 mt-6 max-w-[34rem] text-lg leading-relaxed text-haze sm:text-xl sm:leading-relaxed">
+            Rocketry checks the forecast at the launch pad for upcoming launches and marks the ones with clear skies, so
+            you know when to bring the camera.
           </p>
-          <Link href="https://apps.apple.com/us/app/rocketry-live-launch-tracker/id6738462173" className="inline-block">
-            <Image
-              src="/Download_on_the_App_Store_Badge_US-UK_RGB_wht_092917.svg"
-              alt="Download on App Store"
-              width={200}
-              height={60}
-              className="hover:opacity-90 transition-opacity"
-            />
-          </Link>
+          <AppStoreBadge />
         </div>
-        <div className="relative mx-auto md:mx-0">
+        <div className="hero-phone mx-auto w-full max-w-[380px]">
           <Image
-            src="/rocketry_screenshot.png"
-            alt="Rocketry App Interface showing upcoming rocket launches"
-            width={380}
-            height={800}
-            className="mx-auto"
+            src="/screens/launch-list.webp"
+            alt="Rocketry's list of upcoming launches. Each launch shows the sky forecast for its time, and an eye marks the one that is good to watch."
+            width={760}
+            height={1497}
             priority
           />
         </div>
@@ -36,4 +32,3 @@ export default function Hero() {
     </section>
   )
 }
-

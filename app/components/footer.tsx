@@ -1,33 +1,36 @@
 import Link from "next/link"
-import { Twitter, Mail } from "lucide-react"
+
+const linkClass = "inline-flex min-h-11 items-center underline-offset-4 hover:text-white hover:underline"
 
 export default function Footer() {
   return (
-    <footer className="py-12 px-4 sm:px-6 lg:px-8 border-t border-gray-800">
-      <div className="container mx-auto">
-        <div className="flex flex-col md:flex-row justify-between items-center gap-8">
-          <div className="flex items-center space-x-8">
-            <Link href="/privacy" className="text-sm text-gray-400 hover:text-white transition-colors">
+    <footer className="gutter relative bg-night py-10 text-[15px] text-haze">
+      <div className="mx-auto flex max-w-6xl flex-col gap-6 md:flex-row md:items-end md:justify-between">
+        <div>
+          <nav className="flex flex-wrap gap-x-7" aria-label="Footer">
+            <Link href="/privacy" className={linkClass}>
               Privacy Policy
             </Link>
-            <Link href="/terms" className="text-sm text-gray-400 hover:text-white transition-colors">
+            <Link href="/terms" className={linkClass}>
               Terms of Service
             </Link>
-          </div>
-          <div className="flex space-x-6">
-            <Link href="https://twitter.com/rocketryapp" className="text-gray-400 hover:text-white transition-colors">
-              <Twitter className="h-5 w-5" />
-              <span className="sr-only">Twitter</span>
-            </Link>
-            <Link href="mailto:dylanthomashawley@gmail.com" className="text-gray-400 hover:text-white transition-colors">
-              <Mail className="h-5 w-5" />
-              <span className="sr-only">Email</span>
-            </Link>
-          </div>
-          <p className="text-sm text-gray-400">&copy; {new Date().getFullYear()} Rocketry. All rights reserved.</p>
+            <a href="mailto:dylanthomashawley@gmail.com" className={linkClass}>
+              Email
+            </a>
+            <a href="https://twitter.com/rocketryapp" className={linkClass}>
+              Twitter
+            </a>
+          </nav>
+          <p className="mt-2">&copy; {new Date().getFullYear()} Rocketry</p>
         </div>
+        <p className="md:text-right">
+          Launch data from{" "}
+          <a href="https://thespacedevs.com/" className="underline underline-offset-4 hover:text-white">
+            The Space Devs
+          </a>
+          . Forecasts in the app from Apple Weather.
+        </p>
       </div>
     </footer>
   )
 }
-

@@ -9,7 +9,13 @@ const config: Config = {
   ],
   theme: {
   	extend: {
+  		fontFamily: {
+  			sans: ['-apple-system', 'BlinkMacSystemFont', 'var(--font-geist-sans)', 'sans-serif'],
+  			display: ['var(--font-archivo)', 'sans-serif']
+  		},
   		colors: {
+  			night: '#080c2e',
+  			haze: '#c3caf0',
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
   			card: {
