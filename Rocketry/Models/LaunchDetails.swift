@@ -8,18 +8,21 @@ import SwiftUI
 
 /// The details downloaded for single launches, shared by every view that shows them.
 ///
-/// The launch service allows 15 requests an hour, so the views ask here instead of downloading for themselves.
+/// Launch Library allows 15 requests an hour, so the views ask here instead of downloading for themselves.
 @MainActor
 @Observable
 final class LaunchDetails {
     static let shared = LaunchDetails()
 
-    /// How long details stay fresh. Watching a launch closely then takes 10 requests an hour.
+    /// How long details from Launch Library stay fresh. Watching a launch closely then takes 10 requests an hour.
     nonisolated static let lifetime: TimeInterval = 6 * 60
+    /// How long details from Rocketry's own server stay fresh.
+    nonisolated static let serverLifetime: TimeInterval = 60
 
     private var details: [String: LaunchDetailed] = [:]
     @ObservationIgnored private var attempts: [String: Date] = [:]
-    @ObservationIgnored private var downloads: [String: Task<LaunchDetailed, Error>] = [:]
+    @ObservationIgnored private var sources: [String: LaunchSource] = [:]
+    @ObservationIgnored private var downloads: [String: Task<(value: LaunchDetailed, source: LaunchSource), Error>] = [:]
     private static let logger = Logger(subsystem: "com.dhawley.Rocketry", category: "details")
 
     subscript(launch: Launch) -> LaunchDetailed? {
@@ -37,10 +40,13 @@ final class LaunchDetails {
         downloads[code] = download
         defer { downloads[code] = nil }
         do {
-            let loaded = try await download.value
+            let (loaded, source) = try await download.value
+            sources[code] = source
             details[code] = loaded
             launch.update(from: loaded)
         } catch {
+            // Launch Library was asked last, so its limit applies.
+            sources[code] = .launchLibrary
             Self.logger.error("Details for \(code): \(error.localizedDescription)")
         }
     }
@@ -56,26 +62,23 @@ final class LaunchDetails {
 
     private func nextLoad(for launch: Launch) -> Date {
         guard let last = attempts[launch.code] else { return .distantPast }
-        return Self.nextLoad(after: last, webcastStarts: details[launch.code]?.vid_urls.compactMap(\.start_time) ?? [])
+        return Self.nextLoad(
+            after: last,
+            lifetime: sources[launch.code] == .rocketry ? Self.serverLifetime : Self.lifetime,
+            webcastStarts: details[launch.code]?.vid_urls.compactMap(\.start_time) ?? []
+        )
     }
 
     /// When to look again. The start of a webcast is worth an earlier look, but not more than one a minute.
-    nonisolated static func nextLoad(after last: Date, webcastStarts: [Date]) -> Date {
+    nonisolated static func nextLoad(after last: Date, lifetime: TimeInterval = lifetime, webcastStarts: [Date]) -> Date {
         let regular = last.addingTimeInterval(lifetime)
         let soonest = last.addingTimeInterval(60)
         let starts = webcastStarts.map { $0.addingTimeInterval(30) }.filter { $0 > last && $0 < regular }
         return starts.min().map { max($0, soonest) } ?? regular
     }
 
-    private static func download(code: String) async throws -> LaunchDetailed {
-        let url = LaunchResultCollection.baseURL.appending(path: "\(code)/", directoryHint: .isDirectory)
-        let (data, response) = try await URLSession.shared.data(from: url)
-        guard let response = response as? HTTPURLResponse else { throw DownloadError.invalidResponse }
-        switch response.statusCode {
-        case 200: return try LaunchDetailed.decode(data)
-        case 429: throw DownloadError.rateLimited
-        default: throw DownloadError.serverError(statusCode: response.statusCode)
-        }
+    private static func download(code: String) async throws -> (value: LaunchDetailed, source: LaunchSource) {
+        try await LaunchSource.load({ $0.detailURL(code: code) }, decode: { try LaunchDetailed.decode($0) })
     }
 }
 

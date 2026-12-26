@@ -28,8 +28,15 @@ export default function PrivacyPolicy() {
         own privacy policies apply.
       </p>
       <ul>
+        {isReleased("1.2.0") && (
+          <li>
+            Rocketry&apos;s own server provides launch schedules and mission details. It keeps no record of who asked.{" "}
+            <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a> carries the connection to it.
+          </li>
+        )}
         <li>
           <a href="https://thespacedevs.com/">The Space Devs</a> provides launch schedules, mission details and images.
+          {isReleased("1.2.0") && " The app asks it for schedules and details only when our server can't be reached."}
         </li>
         <li>
           <a href="https://www.apple.com/legal/privacy/">Apple</a> provides weather forecasts and maps for the launch

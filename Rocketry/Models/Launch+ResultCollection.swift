@@ -77,7 +77,7 @@ extension LaunchResultCollection {
 
     /// Loads new launches, updates known ones and deletes outdated ones.
     ///
-    /// The launch service allows 15 requests an hour, so nothing is downloaded if the last
+    /// Launch Library, the fallback, allows 15 requests an hour, so nothing is downloaded if the last
     /// successful refresh is more recent than `minimumInterval`.
     /// - Parameter canDelete: Pass `false` while a launch is on screen, since it could be the one deleted.
     /// - Returns: Whether anything was downloaded.

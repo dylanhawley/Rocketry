@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import OSLog
 
 /// A page of launches from Launch Library 2, version 2.3.0.
 struct LaunchResultCollection: Decodable {
@@ -109,6 +110,58 @@ struct LaunchResultCollection: Decodable {
     }
 }
 
+/// A server that provides launches. Both use Launch Library's format.
+enum LaunchSource {
+    /// Rocketry's own server, which keeps a copy of Launch Library's launches and has no request limit.
+    case rocketry
+    /// Launch Library itself, which allows 15 requests an hour. It is asked when Rocketry's server can't help.
+    case launchLibrary
+
+    func listURL(now: Date = .now) -> URL {
+        switch self {
+        case .rocketry: URL(string: "https://api.rocketry.app/v1/launches")!
+        case .launchLibrary: LaunchResultCollection.url(now: now)
+        }
+    }
+
+    func detailURL(code: String) -> URL {
+        switch self {
+        case .rocketry: listURL().appending(path: code, directoryHint: .notDirectory)
+        case .launchLibrary: LaunchResultCollection.baseURL.appending(path: code, directoryHint: .isDirectory)
+        }
+    }
+
+    /// Downloads from Rocketry's server, or from Launch Library if that fails for any reason.
+    static func load<Value: Sendable>(
+        _ url: @Sendable (LaunchSource) -> URL,
+        session: URLSession = .shared,
+        decode: @Sendable (Data) throws -> Value
+    ) async throws -> (value: Value, source: LaunchSource) {
+        do {
+            // A server that is down should not hold up the launches for long.
+            let request = URLRequest(url: url(.rocketry), timeoutInterval: 10)
+            return (try decode(try await data(for: request, session: session)), .rocketry)
+        } catch {
+            try Task.checkCancellation()
+            logger.error("Rocketry's server: \(error.localizedDescription)")
+        }
+        let request = URLRequest(url: url(.launchLibrary))
+        return (try decode(try await data(for: request, session: session)), .launchLibrary)
+    }
+
+    private static let logger = Logger(subsystem: "com.dhawley.Rocketry", category: "source")
+
+    private static func data(for request: URLRequest, session: URLSession) async throws -> Data {
+        let (data, response) = try await session.data(for: request)
+        guard let response = response as? HTTPURLResponse else { throw DownloadError.invalidResponse }
+        switch response.statusCode {
+        case 200: return data
+        case 429: throw DownloadError.rateLimited
+        default: throw DownloadError.serverError(statusCode: response.statusCode)
+        }
+    }
+}
+
 // Fetch new data.
 extension LaunchResultCollection {
     static let baseURL = URL(string: "https://ll.thespacedevs.com/2.3.0/launches/")!
@@ -138,18 +191,9 @@ extension LaunchResultCollection {
         }
     }
 
-    /// Gets and decodes the latest launch data from the server.
+    /// Gets and decodes the latest launch data.
     static func fetchResults() async throws -> LaunchResultCollection {
-        let (data, response) = try await URLSession.shared.data(from: url())
-
-        guard let httpResponse = response as? HTTPURLResponse else {
-            throw DownloadError.invalidResponse
-        }
-        switch httpResponse.statusCode {
-        case 200: return try decode(data)
-        case 429: throw DownloadError.rateLimited
-        default: throw DownloadError.serverError(statusCode: httpResponse.statusCode)
-        }
+        try await LaunchSource.load({ $0.listURL() }, decode: { try decode($0) }).value
     }
 }
 
