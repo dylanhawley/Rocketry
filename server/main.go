@@ -1,4 +1,5 @@
 // Command server keeps a copy of upcoming launches from Launch Library 2 and serves it to the Rocketry app.
+// It also notifies the phones that follow a launch when the launch changes.
 package main
 
 import (
@@ -34,6 +35,16 @@ func run() error {
 		client:  &http.Client{},
 		baseURL: setting("LL2_URL", "https://ll.thespacedevs.com/2.3.0"),
 		token:   os.Getenv("LL2_TOKEN"),
+	}
+	if pattern := os.Getenv("APNS_KEY"); pattern != "" {
+		// A missing key stops notifications, but not the launches.
+		if apns, err := newAPNs(pattern, os.Getenv("APNS_TEAM_ID"), setting("APNS_TOPIC", "com.dhawley.Rocketry"),
+			setting("APNS_URL", "https://api.push.apple.com")); err != nil {
+			slog.Error("notifications are off", "error", err)
+		} else {
+			poller.notifier = &Notifier{store: store, sender: apns}
+			slog.Info("notifications are on", "key", apns.keyID)
+		}
 	}
 	polling := make(chan struct{})
 	go func() {

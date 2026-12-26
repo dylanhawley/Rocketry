@@ -8,8 +8,10 @@ export default function PrivacyPolicy() {
 
       <h2>The short version</h2>
       <p>
-        Rocketry does not collect any personal information. There are no accounts, no ads, no analytics and no tracking,
-        in the app or on this website.
+        There are no accounts, no ads, no analytics and no tracking, in the app or on this website.{" "}
+        {isReleased("1.2.0")
+          ? "If you turn on a reminder, our server keeps the little it needs to alert you when that launch changes. It does not know who you are."
+          : "Rocketry does not collect any personal information."}
       </p>
 
       <h2>What stays on your device</h2>
@@ -21,6 +23,24 @@ export default function PrivacyPolicy() {
       </p>
       <p>The app does not ask for your location. Forecasts and maps are for the launch sites.</p>
 
+      {isReleased("1.2.0") && (
+        <>
+          <h2>What our server keeps for launch alerts</h2>
+          <p>
+            When you turn on a reminder, the app also asks our server to alert you if that launch changes. For this the
+            server stores a notification token, which Apple issues so that alerts reach your device, the launches you
+            have reminders for, what you were last told about them, and which alerts you chose. It is used only to send
+            those alerts, through Apple&apos;s notification service.
+          </p>
+          <p>
+            A launch is removed when you turn its reminder off, or about a week after it was due. The token is deleted
+            with the last one. You can also turn all alerts off in the app under Settings, Launch Alerts, and nothing is
+            kept. If you delete the app, the token is deleted when Apple reports that it no longer works, or with the
+            last launch.
+          </p>
+        </>
+      )}
+
       <h2>Services the app connects to</h2>
       <p>
         To show launches, the app requests data directly from the services below. Like any server on the internet, they
@@ -30,7 +50,7 @@ export default function PrivacyPolicy() {
       <ul>
         {isReleased("1.2.0") && (
           <li>
-            Rocketry&apos;s own server provides launch schedules and mission details. It keeps no record of who asked.{" "}
+            Rocketry&apos;s own server provides launch schedules and mission details. Except for launch alerts, it keeps no record of who asked.{" "}
             <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a> carries the connection to it.
           </li>
         )}

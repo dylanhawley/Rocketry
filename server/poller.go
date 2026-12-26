@@ -35,6 +35,8 @@ type Poller struct {
 	client  *http.Client
 	baseURL string
 	token   string
+	// notifier tells phones about changes. It is nil without a push key.
+	notifier *Notifier
 	// failed is whether the last download failed.
 	failed bool
 }
@@ -67,6 +69,10 @@ func (p *Poller) Run(ctx context.Context) {
 		}
 		if err != nil {
 			slog.Error("download failed", "error", err)
+		} else if p.notifier != nil {
+			if err := p.notifier.Notify(ctx, time.Now()); err != nil {
+				slog.Error("notifying stopped early", "error", err)
+			}
 		}
 	}
 }

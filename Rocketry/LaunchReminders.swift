@@ -15,6 +15,8 @@ import UserNotifications
 final class LaunchReminders {
     static let shared = LaunchReminders()
     nonisolated static let leadTime: TimeInterval = 30 * 60
+    /// How long a reminder is kept after the launch time, for the result or a new attempt.
+    private static let keepPeriod: TimeInterval = 24 * 60 * 60
 
     private static let defaultsKey = "launchReminders"
     private let center = UNUserNotificationCenter.current()
@@ -48,6 +50,7 @@ final class LaunchReminders {
             codes.remove(launch.code)
             save()
             center.removePendingNotificationRequests(withIdentifiers: [identifier(launch.code)])
+            Task { await LaunchAlerts.shared.sync() }
             return true
         }
 
@@ -55,13 +58,14 @@ final class LaunchReminders {
         codes.insert(launch.code)
         save()
         await schedule(launch)
+        Task { await LaunchAlerts.shared.sync() }
         return true
     }
 
     /// Moves the scheduled reminders to the launches' current times.
     func sync(with launches: [Launch]) async {
         for launch in launches where codes.contains(launch.code) {
-            if launch.net < .now {
+            if launch.net.addingTimeInterval(Self.keepPeriod) < .now {
                 codes.remove(launch.code)
             } else {
                 await schedule(launch)
@@ -74,6 +78,7 @@ final class LaunchReminders {
             codes.subtract(withdrawn)
         }
         save()
+        await LaunchAlerts.shared.sync()
     }
 
     private func schedule(_ launch: Launch) async {

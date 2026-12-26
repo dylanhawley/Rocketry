@@ -18,6 +18,9 @@ struct SettingsView: View {
                     NavigationLink(destination: GoodToWatchSettingsView()) {
                         Label("Good to Watch Conditions", systemImage: "eye.fill")
                     }
+                    NavigationLink(destination: LaunchAlertsSettingsView()) {
+                        Label("Launch Alerts", systemImage: "bell.badge.fill")
+                    }
                 }
                 
                 Section(header: Text("Information")) {
@@ -55,6 +58,31 @@ struct SettingsView: View {
     }
 }
 
+
+struct LaunchAlertsSettingsView: View {
+    @AppStorage(LaunchAlerts.scheduleKey) private var schedule = true
+    @AppStorage(LaunchAlerts.webcastKey) private var webcast = false
+    @AppStorage(LaunchAlerts.resultKey) private var result = false
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Time Changes and Holds", isOn: $schedule)
+                Toggle("Webcast Goes Live", isOn: $webcast)
+                Toggle("Launch Results", isOn: $result)
+            } header: {
+                Text("Launches With a Reminder")
+            } footer: {
+                Text("To send these alerts, Rocketry's server keeps this device's notification token and the launches you have reminders for. It deletes them when you turn the reminders off, or soon after the launches.")
+            }
+        }
+        .navigationTitle("Launch Alerts")
+        .navigationBarTitleDisplayMode(.inline)
+        .onChange(of: [schedule, webcast, result]) {
+            Task { await LaunchAlerts.shared.sync() }
+        }
+    }
+}
 
 struct GoodToWatchSettingsView: View {
     @AppStorage("cloudCoverFilterEnabledKey") private var cloudCoverFilterEnabled: Bool = true

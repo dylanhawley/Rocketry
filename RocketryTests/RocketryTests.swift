@@ -566,3 +566,38 @@ private func launchJSON(
     }
     """#
 }
+
+final class LaunchAlertsTests: XCTestCase {
+    private func signUp(_ launches: Set<String>, _ alerts: LaunchAlerts.SignUp.Alerts = .init()) -> LaunchAlerts.SignUp {
+        LaunchAlerts.SignUp(token: "ab", launches: launches, alerts: alerts)
+    }
+
+    func testRequest() throws {
+        let request = try signUp(["b", "a"]).request
+        XCTAssertEqual(request.httpMethod, "PUT")
+        let body = try JSONSerialization.jsonObject(with: XCTUnwrap(request.httpBody)) as? NSDictionary
+        XCTAssertEqual(body, [
+            "token": "ab", "launches": ["a", "b"],
+            "alerts": ["schedule": true, "webcast": false, "result": false]
+        ] as NSDictionary)
+    }
+
+    func testNoAlertsMeansNoLaunches() {
+        XCTAssertEqual(signUp(["a"], .init(schedule: false)).launches, [])
+    }
+
+    func testSendsOnlyWhatChanged() {
+        let now = Date.now
+        func needs(_ signUp: LaunchAlerts.SignUp, after sent: LaunchAlerts.SignUp?, hours: Double = 1) -> Bool {
+            let sent = sent.map { LaunchAlerts.Sent(signUp: $0, date: now.addingTimeInterval(-hours * 3600)) }
+            return LaunchAlerts.Sent.needsSending(signUp, after: sent, now: now)
+        }
+        XCTAssertTrue(needs(signUp(["a"]), after: nil))
+        XCTAssertFalse(needs(signUp([]), after: nil))
+        XCTAssertFalse(needs(signUp(["a"]), after: signUp(["a"])))
+        XCTAssertTrue(needs(signUp(["a"]), after: signUp(["a"]), hours: 25))
+        XCTAssertTrue(needs(signUp(["a", "b"]), after: signUp(["a"])))
+        XCTAssertTrue(needs(signUp([]), after: signUp(["a"])))
+        XCTAssertFalse(needs(signUp([]), after: signUp([]), hours: 25))
+    }
+}
