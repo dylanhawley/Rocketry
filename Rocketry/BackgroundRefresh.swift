@@ -19,7 +19,8 @@ enum BackgroundRefresh {
 
     /// Asks iOS to run a refresh in an hour or later. It is only needed while there are reminders, or may be.
     static func schedule() {
-        guard !LaunchReminders.shared.codes.isEmpty || AppSettings.alertFilter != nil else { return }
+        guard !LaunchReminders.shared.codes.isEmpty || AppSettings.alertFilter != nil
+            || !AppSettings.specialLaunches.isEmpty else { return }
         let request = BGAppRefreshTaskRequest(identifier: identifier)
         request.earliestBeginDate = .now.addingTimeInterval(60 * 60)
         // This fails where background refresh is turned off, and then opening the app updates the reminders.

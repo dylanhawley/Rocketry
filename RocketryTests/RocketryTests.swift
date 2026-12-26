@@ -626,6 +626,37 @@ final class LaunchFilterTests: XCTestCase {
         XCTAssertEqual(message(from: orlando).title, "BlackSky Gen-3 7")
     }
 
+    func testSpecialLaunches() throws {
+        func rocket(_ name: String, landings: [String]) throws -> Launch {
+            let stages = landings.map { #"{"type": "Strap-On Booster", "landing": {"attempt": true, "type": {"abbrev": "\#($0)"}}}"# }
+            let json = launchJSON(
+                id: name, net: "2026-12-28T17:00:00Z", country: "USA", place: "Starbase, TX, USA", latitude: 26, longitude: -97)
+            var object = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+            object["rocket"] = [
+                "configuration": ["name": name],
+                "launcher_stage": try JSONSerialization.jsonObject(with: Data("[\(stages.joined(separator: ","))]".utf8))
+            ]
+            return try launch(String(decoding: try JSONSerialization.data(withJSONObject: object), as: UTF8.self))
+        }
+        let starship = try rocket("Starship", landings: [])
+        let returning = try rocket("Falcon Heavy", landings: ["ASDS", "RTLS", "RTLS"])
+        let expended = try rocket("Falcon Heavy", landings: ["ASDS"])
+        let small = try rocket("Falcon 9", landings: ["RTLS"])
+        let all = [starship, returning, expended, small]
+        XCTAssertEqual(all.map(SpecialLaunches(starship: true).contains), [true, false, false, false])
+        XCTAssertEqual(all.map(SpecialLaunches(falconHeavyReturns: true).contains), [false, true, false, false])
+        XCTAssertNil(try florida().boosterReturns, "The source did not say")
+
+        // They add to the other choice, and need neither a place nor a forecast.
+        let near = matcher(.init(area: .nearYou, onlyGoodToWatch: true), from: orlando)
+        XCTAssertEqual(
+            LaunchReminders.automaticCodes(among: [starship], matcher: near, special: .init(starship: true), now: now), ["Starship"])
+        XCTAssertEqual(
+            LaunchReminders.automaticCodes(among: [starship], matcher: nil, special: .init(starship: true), now: now), ["Starship"])
+        XCTAssertTrue(LaunchReminders.headsUp(for: starship, viewpoint: nil).title.hasPrefix("Starship launches "))
+        XCTAssertTrue(LaunchReminders.headsUp(for: returning, viewpoint: nil).body.contains("land back"))
+    }
+
     func testHeadsUpTimes() throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .gmt

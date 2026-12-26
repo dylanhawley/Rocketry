@@ -9,6 +9,8 @@ import Foundation
 enum AppSettings {
     static let listFilterKey = "listFilter"
     static let alertFilterKey = "alertFilter"
+    static let alertStarshipKey = "alertStarship"
+    static let alertFalconHeavyKey = "alertFalconHeavyReturns"
     private static let viewpointKey = "viewpoint"
     private static let onlyUSLaunchesKey = "onlyUSLaunches"
     static let lastRefreshKey = "lastRefresh"
@@ -28,6 +30,12 @@ enum AppSettings {
     /// Which launches get a reminder by themselves, or `nil` for none.
     static var alertFilter: LaunchFilter? {
         store.string(forKey: alertFilterKey).flatMap(LaunchFilter.init)
+    }
+
+    /// Which launches get a reminder in addition to those of `alertFilter`.
+    static var specialLaunches: SpecialLaunches {
+        SpecialLaunches(
+            starship: store.bool(forKey: alertStarshipKey), falconHeavyReturns: store.bool(forKey: alertFalconHeavyKey))
     }
 
     /// Whether anything depends on where the user is.

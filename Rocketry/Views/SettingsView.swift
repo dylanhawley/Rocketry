@@ -61,24 +61,28 @@ struct SettingsView: View {
     }
 }
 
-/// Asks to send notifications once Every Launch is no longer off, and turns it off again if they are not allowed.
+/// Asks to send notifications once some launches get reminders by themselves, and turns that off again if they are not allowed.
 ///
 /// It belongs around the navigation stack, because `onChange` on a page waits for as long as another page covers it.
 private struct AlertPermission: ViewModifier {
     @AppStorage(AppSettings.alertFilterKey, store: AppSettings.store) private var filter: LaunchFilter?
+    @AppStorage(AppSettings.alertStarshipKey, store: AppSettings.store) private var starship = false
+    @AppStorage(AppSettings.alertFalconHeavyKey, store: AppSettings.store) private var falconHeavy = false
     @State private var showingNotificationsOff = false
 
     func body(content: Content) -> some View {
         content
             .notificationsOffAlert(isPresented: $showingNotificationsOff)
-            .onChange(of: filter == nil) { _, isOff in
+            .onChange(of: filter == nil && !starship && !falconHeavy) { _, isOff in
                 guard !isOff else { return }
                 Task {
                     if await LaunchReminders.shared.requestPermission() {
-                        // Good launches near the user are announced once that is allowed.
+                        // Launches in the next days are announced once that is allowed.
                         await LaunchReminders.shared.update()
                     } else {
                         filter = nil
+                        starship = false
+                        falconHeavy = false
                         showingNotificationsOff = true
                     }
                 }
@@ -91,6 +95,8 @@ struct LaunchAlertsSettingsView: View {
     @AppStorage(LaunchAlerts.webcastKey) private var webcast = false
     @AppStorage(LaunchAlerts.resultKey) private var result = false
     @AppStorage(AppSettings.alertFilterKey, store: AppSettings.store) private var filter: LaunchFilter?
+    @AppStorage(AppSettings.alertStarshipKey, store: AppSettings.store) private var starship = false
+    @AppStorage(AppSettings.alertFalconHeavyKey, store: AppSettings.store) private var falconHeavy = false
     @Query private var launches: [Launch]
     private let viewingPreferences = ViewingPreferences()
     private let userLocation = UserLocation.shared
@@ -136,6 +142,15 @@ struct LaunchAlertsSettingsView: View {
                 } else {
                     Text("Choose Every Launch to be reminded without swiping, such as of all launches near you.")
                 }
+            }
+
+            Section {
+                Toggle("Starship", isOn: $starship)
+                Toggle("Falcon Heavy With Booster Return", isOn: $falconHeavy)
+            } header: {
+                Text("Anywhere, in Any Weather")
+            } footer: {
+                Text("You hear about these up to 3 days ahead, and again 30 minutes before. Booster Return means that the side boosters land back at the launch site.")
             }
 
             Section {

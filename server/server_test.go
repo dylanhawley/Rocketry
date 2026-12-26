@@ -234,3 +234,18 @@ func TestDetailAlwaysHasVideos(t *testing.T) {
 		t.Errorf("%s, error %v", body, err)
 	}
 }
+
+func TestKeepsPlannedLandings(t *testing.T) {
+	const stage = `{"type":"Strap-On Booster","landing":{"attempt":true,"type":{"abbrev":"RTLS"}}}`
+	var rocket Rocket
+	if err := json.Unmarshal([]byte(`{"configuration":{"name":"Falcon Heavy"},"launcher_stage":[`+stage+`]}`), &rocket); err != nil {
+		t.Fatal(err)
+	}
+	data, err := json.Marshal(Launch{Rocket: &rocket}.summary())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), `"launcher_stage":[`+stage+`]`) {
+		t.Errorf("the landing is missing from %s", data)
+	}
+}

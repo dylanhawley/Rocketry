@@ -36,7 +36,7 @@ final class LaunchReminders {
     private var automatic: Set<String>
     /// The covered launches that the user turned off.
     private var declined: Set<String>
-    /// When the user hears, or heard, that there is a good launch near them. Each launch gets one such alert.
+    /// When the user hears, or heard, early about a good launch near them or a special one. Each gets one such alert.
     private var headsUps: [String: Date]
 
     /// The launches that have a reminder.
@@ -58,15 +58,16 @@ final class LaunchReminders {
     ///
     /// Launches that were covered stay so for a while after liftoff, for news about their result.
     nonisolated static func automaticCodes(
-        among launches: [Launch], matcher: LaunchMatcher?, previous: Set<String> = [], now: Date = .now
+        among launches: [Launch], matcher: LaunchMatcher?, special: SpecialLaunches = .init(),
+        previous: Set<String> = [], now: Date = .now
     ) -> Set<String> {
-        guard let matcher else { return [] }
+        guard matcher != nil || !special.isEmpty else { return [] }
         return Set(launches.filter { launch in
             guard launch.net > now else {
                 return previous.contains(launch.code) && launch.net.addingTimeInterval(keepPeriod) > now
             }
             return launch.schedule.hasTime && launch.net < now.addingTimeInterval(Launch.forecastPeriod)
-                && matcher.matches(launch)
+                && (special.contains(launch) || matcher?.matches(launch) == true)
         }.map(\.code))
     }
 
@@ -76,7 +77,7 @@ final class LaunchReminders {
         return schedule.hasTime && date > now ? date : nil
     }
 
-    /// When to tell the user about a good launch near them, or `nil` if there is no use in it.
+    /// When to tell the user early about a launch, or `nil` if there is no use in it.
     ///
     /// That is right away, but not at night, and not shortly before the reminder.
     /// - Parameter isNew: Whether the launch did not have a reminder until now.
@@ -154,7 +155,8 @@ final class LaunchReminders {
         let matcher = AppSettings.alertFilter.map {
             LaunchMatcher(filter: $0, thresholds: .current, viewpoint: AppSettings.viewpoint)
         }
-        automatic = Self.automaticCodes(among: launches, matcher: matcher, previous: automatic)
+        let special = AppSettings.specialLaunches
+        automatic = Self.automaticCodes(among: launches, matcher: matcher, special: special, previous: automatic)
         // Withdrawn launches are deleted, and their reminders go with them.
         let kept = Set(launches.filter { $0.net.addingTimeInterval(Self.keepPeriod) > .now }.map(\.code))
         picked.formIntersection(kept)
@@ -166,12 +168,14 @@ final class LaunchReminders {
         let removed = before.union(codes).subtracting(scheduled.map(\.code))
         center.removePendingNotificationRequests(withIdentifiers: removed.map(identifier))
         for launch in scheduled { await schedule(launch) }
-        await giveHeadsUps(for: launches, matcher: matcher, remindedBefore: before)
+        await giveHeadsUps(for: launches, matcher: matcher, special: special, remindedBefore: before)
         await LaunchAlerts.shared.sync()
     }
 
-    /// Tells the user early about good launches near them, so that they can plan to watch.
-    private func giveHeadsUps(for launches: [Launch], matcher: LaunchMatcher?, remindedBefore: Set<String>) async {
+    /// Tells the user early about good launches near them and special ones, so that they can plan to watch.
+    private func giveHeadsUps(
+        for launches: [Launch], matcher: LaunchMatcher?, special: SpecialLaunches, remindedBefore: Set<String>
+    ) async {
         // Until alerts are allowed, they would get lost.
         guard await center.notificationSettings().authorizationStatus == .authorized else { return }
         let now = Date.now
@@ -185,12 +189,16 @@ final class LaunchReminders {
             let earlier = headsUps[code]
             // It was already given.
             if let earlier, earlier <= now { continue }
+            var viewpoint: Viewpoint?
+            if let matcher, matcher.filter.area == .nearYou, matcher.filter.onlyGoodToWatch, matcher.matches(launch) {
+                viewpoint = matcher.viewpoint
+            }
             // The user knows about launches they picked.
-            let isWanted = matcher?.filter.area == .nearYou && matcher?.filter.onlyGoodToWatch == true
+            let isWanted = (viewpoint != nil || special.contains(launch))
                 && automatic.contains(code) && !declined.contains(code) && !picked.contains(code)
             let date = isWanted
                 ? Self.headsUpDate(for: launch.schedule, isNew: !remindedBefore.contains(code), now: now) : nil
-            guard let date, let viewpoint = matcher?.viewpoint else {
+            guard let date else {
                 if earlier != nil {
                     headsUps[code] = nil
                     center.removePendingNotificationRequests(withIdentifiers: [headsUpIdentifier(code)])
@@ -236,14 +244,24 @@ final class LaunchReminders {
         return (viewpoint.direction(to: launch.location.coordinate), "about \(distance) away")
     }
 
-    /// Says when and where to look for a good launch in the next days.
-    nonisolated static func headsUp(for launch: Launch, viewpoint: Viewpoint) -> (title: String, body: String) {
-        let sight = sight(of: launch, from: viewpoint)
+    /// Announces a launch in the next days.
+    /// - Parameter viewpoint: Where the user is, if the launch should be good to watch from there.
+    nonisolated static func headsUp(for launch: Launch, viewpoint: Viewpoint?) -> (title: String, body: String) {
         let day = launch.net.formatted(.dateTime.weekday(.wide))
         let time = launch.net.formatted(date: .omitted, time: .shortened)
+        let mission = launch.mission.removingParenthesizedText()
+        guard let viewpoint else {
+            let place = launch.location.localityAndAdministrativeArea
+            return (
+                "\(launch.vehicle) launches \(day) at \(time)",
+                "\(mission) is set to launch from \(place)."
+                    + (launch.boosterReturns == true ? " Boosters are planned to land back at the launch site." : "")
+            )
+        }
+        let sight = sight(of: launch, from: viewpoint)
         return (
             "Good launch near you \(day) at \(time)",
-            "\(launch.mission.removingParenthesizedText()) launches \(sight.distance), and the forecast is good. Look \(sight.direction)."
+            "\(mission) launches \(sight.distance), and the forecast is good. Look \(sight.direction)."
         )
     }
 
