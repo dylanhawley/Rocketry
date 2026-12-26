@@ -1,4 +1,4 @@
-import { isReleased } from "@/lib/release"
+import { isInPrivacyPolicy } from "@/lib/release"
 
 export default function PrivacyPolicy() {
   return (
@@ -9,7 +9,7 @@ export default function PrivacyPolicy() {
       <h2>The short version</h2>
       <p>
         There are no accounts, no ads, no analytics and no tracking, in the app or on this website.{" "}
-        {isReleased("1.2.0")
+        {isInPrivacyPolicy("1.2.0")
           ? "If you turn on a reminder, our server keeps the little it needs to alert you when that launch changes. It does not know who you are."
           : "Rocketry does not collect any personal information."}
       </p>
@@ -17,11 +17,11 @@ export default function PrivacyPolicy() {
       <h2>What stays on your device</h2>
       <p>
         Your settings, such as your Good to Watch limits, and a copy of the launch schedule are stored on your device.
-        {isReleased("1.1.0") &&
+        {isInPrivacyPolicy("1.1.0") &&
           " So are the reminders you set, which your device schedules itself after you allow notifications."}{" "}
         Deleting the app deletes them.
       </p>
-      {isReleased("1.2.0") ? (
+      {isInPrivacyPolicy("1.2.0") ? (
         <p>
           The app asks for your approximate location only if you choose launches &quot;Near You&quot;. Your device uses
           it to work out which launches you could see, and keeps it until you choose something else. It is not sent to
@@ -31,7 +31,7 @@ export default function PrivacyPolicy() {
         <p>The app does not ask for your location. Forecasts and maps are for the launch sites.</p>
       )}
 
-      {isReleased("1.2.0") && (
+      {isInPrivacyPolicy("1.2.0") && (
         <>
           <h2>What our server keeps for launch alerts</h2>
           <p>
@@ -59,7 +59,7 @@ export default function PrivacyPolicy() {
         own privacy policies apply.
       </p>
       <ul>
-        {isReleased("1.2.0") && (
+        {isInPrivacyPolicy("1.2.0") && (
           <li>
             Rocketry&apos;s own server provides launch schedules and mission details. Except for launch alerts, it keeps no record of who asked.{" "}
             <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a> carries the connection to it.
@@ -67,14 +67,14 @@ export default function PrivacyPolicy() {
         )}
         <li>
           <a href="https://thespacedevs.com/">The Space Devs</a> provides launch schedules, mission details and images.
-          {isReleased("1.2.0") && " The app asks it for schedules and details only when our server can't be reached."}
+          {isInPrivacyPolicy("1.2.0") && " The app asks it for schedules and details only when our server can't be reached."}
         </li>
         <li>
           <a href="https://www.apple.com/legal/privacy/">Apple</a> provides weather forecasts and maps for the launch
-          sites{isReleased("1.2.0") && ", and the forecast where you are if you choose launches near you"}.
+          sites{isInPrivacyPolicy("1.2.0") && ", and the forecast where you are if you choose launches near you"}.
         </li>
         <li>
-          {isReleased("1.2.0")
+          {isInPrivacyPolicy("1.2.0")
             ? "YouTube and other video services stream a webcast when you choose to watch it."
             : "YouTube and other video services open when you choose to watch a webcast."}
         </li>
