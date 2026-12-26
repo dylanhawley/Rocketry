@@ -1,5 +1,5 @@
 // Command server keeps a copy of upcoming launches from Launch Library 2 and serves it to the Rocketry app.
-// It also notifies the phones that follow a launch when the launch changes.
+// It also notifies the phones that follow a launch when the launch changes, and emails feedback from the app.
 package main
 
 import (
@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 )
@@ -46,15 +47,26 @@ func run() error {
 			slog.Info("notifications are on", "key", apns.keyID)
 		}
 	}
-	polling := make(chan struct{})
-	go func() {
-		defer close(polling)
-		poller.Run(ctx)
-	}()
+	var mailer *Mailer
+	if account := (SMTP{
+		Addr:     setting("SMTP_ADDR", "smtp.gmail.com:587"),
+		User:     os.Getenv("SMTP_USER"),
+		Password: os.Getenv("SMTP_PASSWORD"),
+	}); account.User != "" && account.Password != "" {
+		mailer = newMailer(store, account, setting("FEEDBACK_TO", account.User))
+		slog.Info("feedback is emailed")
+	} else {
+		slog.Warn("feedback is kept but not emailed, because there is no mail account")
+	}
+	var working sync.WaitGroup
+	working.Go(func() { poller.Run(ctx) })
+	if mailer != nil {
+		working.Go(func() { mailer.Run(ctx) })
+	}
 
 	server := &http.Server{
 		Addr:              setting("ROCKETRY_ADDR", ":8080"),
-		Handler:           (&API{store: store, now: time.Now}).Handler(),
+		Handler:           (&API{store: store, now: time.Now, mailer: mailer}).Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      30 * time.Second,
@@ -72,7 +84,7 @@ func run() error {
 		defer cancel()
 		err = server.Shutdown(shutdown)
 	}
-	<-polling
+	working.Wait()
 	if errors.Is(err, http.ErrServerClosed) {
 		return nil
 	}

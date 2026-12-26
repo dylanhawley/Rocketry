@@ -9,6 +9,7 @@ One request downloads the last 7 days' launches and the next ones, up to 100, wi
 | `GET /v1/launches` | Launches in Launch Library's format, soonest first, with only the fields the app reads |
 | `GET /v1/launches/{id}` | One launch, with its photo, timeline and webcasts |
 | `PUT /v1/devices` | Signs a phone up for alerts. Answers 204 |
+| `POST /v1/feedback` | Takes a bug report, a feature request or other feedback. Answers 204 |
 | `GET /health` | 200 if a download worked in the last hour, otherwise 503 |
 
 When the last good download is over 2 hours old, the launch endpoints answer 503, and the app should ask Launch Library itself.
@@ -25,6 +26,16 @@ After each download, the server compares every followed launch with what the pho
 
 The push key is for Apple's production service, so it reaches TestFlight and App Store builds, but not builds from Xcode.
 
+## Feedback
+
+The app's feedback form sends the kind (`bug`, `feature` or `other`) and a message of up to 4,000 characters. The email address and the device details are optional.
+
+```json
+{"kind": "bug", "message": "…", "email": "", "app_version": "1.2.0 (13)", "system": "iOS 26.2", "device": "iPhone18,1"}
+```
+
+The server emails it to `FEEDBACK_TO` and then deletes it. A reply goes to the sender, if they gave an address. While email doesn't work, up to 1,000 messages wait in the `feedback` table and are tried again every 5 minutes. One network address can send 10 a day, and everyone together 200.
+
 ## Settings
 
 | Variable | Default | |
@@ -37,6 +48,10 @@ The push key is for Apple's production service, so it reaches TestFlight and App
 | `APNS_TEAM_ID` | none | Apple developer team |
 | `APNS_TOPIC` | `com.dhawley.Rocketry` | The app's bundle ID |
 | `APNS_URL` | `https://api.push.apple.com` | Apple's push service |
+| `SMTP_USER` | none | Mail account that feedback is sent from. Without an account, feedback waits on the server |
+| `SMTP_PASSWORD` | none | Its password. Gmail needs an [app password](https://myaccount.google.com/apppasswords) |
+| `SMTP_ADDR` | `smtp.gmail.com:587` | Mail server, with a port that uses STARTTLS |
+| `FEEDBACK_TO` | `SMTP_USER` | Where feedback goes |
 
 ## Development
 

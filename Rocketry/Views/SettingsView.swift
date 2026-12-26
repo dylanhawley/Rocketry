@@ -34,6 +34,9 @@ struct SettingsView: View {
                             Image(systemName: "questionmark.circle")
                         }
                     }
+                    NavigationLink(destination: FeedbackView()) {
+                        Label("Send Feedback", systemImage: "bubble.left.and.text.bubble.right")
+                    }
                     NavigationLink(destination: AcknowledgementsView()) {
                         Label("Acknowledgements", systemImage: "document")
                     }
