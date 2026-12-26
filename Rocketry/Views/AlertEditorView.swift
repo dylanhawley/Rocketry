@@ -13,12 +13,14 @@ struct AlertEditorView: View {
     let delete: () -> Void
 
     @State private var alert: LaunchAlert
+    private let original: LaunchAlert
     @Environment(\.dismiss) private var dismiss
 
     init(alert: LaunchAlert, isNew: Bool, save: @escaping (LaunchAlert) -> Void, delete: @escaping () -> Void) {
         self.isNew = isNew
         self.save = save
         self.delete = delete
+        original = alert
         _alert = State(initialValue: alert)
     }
 
@@ -72,6 +74,8 @@ struct AlertEditorView: View {
                 }
             }
         }
+        // Swiping the sheet away would lose the changes without a word.
+        .interactiveDismissDisabled(alert != original)
         .preferredColorScheme(.dark)
     }
 }
@@ -81,6 +85,7 @@ private struct RocketsView: View {
     @Binding var chosen: Set<String>
     @Query private var launches: [Launch]
     @State private var searchText = ""
+    @Environment(\.dismiss) private var dismiss
 
     /// Rockets that are always offered, since they may have no launch on the schedule.
     private static let common = ["Electron", "Falcon 9", "Falcon Heavy", "New Glenn", "Starship"]
@@ -113,6 +118,11 @@ private struct RocketsView: View {
         .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search Rockets")
         .navigationTitle("Rocket")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Done") { dismiss() }
+            }
+        }
     }
 
     private func row(_ name: String, count: Int?, isChosen: Bool, choose: @escaping () -> Void) -> some View {
