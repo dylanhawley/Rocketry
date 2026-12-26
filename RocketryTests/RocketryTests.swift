@@ -784,3 +784,62 @@ final class LaunchAlertsTests: XCTestCase {
         XCTAssertFalse(needs(signUp([]), after: signUp([]), hours: 25))
     }
 }
+
+final class ReviewHistoryTests: XCTestCase {
+    private let start = Date(timeIntervalSince1970: 1_798_000_000)
+    private let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        return calendar
+    }()
+
+    private func day(_ number: Double) -> Date { start.addingTimeInterval(number * 86_400) }
+
+    private func makeHistory(visitedOn days: [Double]) -> ReviewHistory {
+        var history = ReviewHistory()
+        days.forEach { history.recordVisit(at: day($0), calendar: calendar) }
+        return history
+    }
+
+    func testAsksOnlyAfterRepeatedUse() {
+        XCTAssertFalse(ReviewHistory().isDue(at: start))
+        XCTAssertFalse(makeHistory(visitedOn: [0, 1, 2, 3, 4]).isDue(at: day(4)), "Too soon")
+        XCTAssertFalse(makeHistory(visitedOn: [0, 5, 10, 20]).isDue(at: day(20)), "Too few days")
+        XCTAssertTrue(makeHistory(visitedOn: [0, 4, 8, 12, 14]).isDue(at: day(14)))
+    }
+
+    func testManyLaunchesOnOneDayCountOnce() {
+        XCTAssertEqual(makeHistory(visitedOn: [0, 0.01, 0.02, 0.03, 0.04]).days, 1)
+    }
+
+    func testAsksAtMostOnceAYearAndAfterNewUse() {
+        var history = makeHistory(visitedOn: [0, 4, 8, 12, 14])
+        history.recordRequest(at: day(14))
+        XCTAssertFalse(history.isDue(at: day(400)), "Not used since")
+        [20, 40, 60, 80, 100].forEach { history.recordVisit(at: day($0), calendar: calendar) }
+        XCTAssertFalse(history.isDue(at: day(378)))
+        XCTAssertTrue(history.isDue(at: day(379)))
+    }
+
+    func testMoments() {
+        func isGood(_ status: MissionStatus?, hoursToLaunch: Double) -> Bool {
+            ReviewHistory.isGoodMoment(status: status, net: start.addingTimeInterval(hoursToLaunch * 3600), now: start)
+        }
+        XCTAssertTrue(isGood(.success, hoursToLaunch: -1))
+        XCTAssertTrue(isGood(.go, hoursToLaunch: 24))
+        XCTAssertFalse(isGood(.go, hoursToLaunch: 0.5), "Liftoff is close")
+        XCTAssertFalse(isGood(.go, hoursToLaunch: -0.5), "The result is not known")
+        XCTAssertFalse(isGood(.failure, hoursToLaunch: -1))
+        XCTAssertFalse(isGood(.hold, hoursToLaunch: 24))
+    }
+
+    func testIsKept() throws {
+        let name = "ReviewHistoryTests"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        XCTAssertEqual(ReviewHistory.load(from: defaults), ReviewHistory())
+        let history = makeHistory(visitedOn: [0, 1])
+        history.save(to: defaults)
+        XCTAssertEqual(ReviewHistory.load(from: defaults), history)
+    }
+}
