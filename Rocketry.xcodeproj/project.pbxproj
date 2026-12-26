@@ -35,6 +35,8 @@
 		A9A70BF02D111E440084511C /* GoodToWatchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9A70BEF2D111E440084511C /* GoodToWatchView.swift */; };
 		A9A70BF62D1E60670084511C /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9A70BF52D1E60670084511C /* SettingsView.swift */; };
 		C0DE00000000000000000B01 /* GuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000B00 /* GuideView.swift */; };
+		C0DE00000000000000000E01 /* FeedbackView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000E00 /* FeedbackView.swift */; };
+		C0DE00000000000000000E03 /* Feedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000E02 /* Feedback.swift */; };
 		A9A70BFE2D21BF340084511C /* ViewingPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9A70BFD2D21BF340084511C /* ViewingPreferences.swift */; };
 		A9A70BFF2D21BF340084511C /* ViewingPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9A70BFD2D21BF340084511C /* ViewingPreferences.swift */; };
 		A9A70C062D23B2960084511C /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9A70C052D23B2960084511C /* AboutView.swift */; };
@@ -140,6 +142,8 @@
 		A9A70BEF2D111E440084511C /* GoodToWatchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoodToWatchView.swift; sourceTree = "<group>"; };
 		A9A70BF52D1E60670084511C /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		C0DE00000000000000000B00 /* GuideView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideView.swift; sourceTree = "<group>"; };
+		C0DE00000000000000000E00 /* FeedbackView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedbackView.swift; sourceTree = "<group>"; };
+		C0DE00000000000000000E02 /* Feedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Feedback.swift; sourceTree = "<group>"; };
 		A9A70BFD2D21BF340084511C /* ViewingPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewingPreferences.swift; sourceTree = "<group>"; };
 		A9A70C052D23B2960084511C /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
 		A9A70C072D23CB100084511C /* AcknowledgementsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AcknowledgementsView.swift; sourceTree = "<group>"; };
@@ -251,6 +255,7 @@
 				A9A70BF52D1E60670084511C /* SettingsView.swift */,
 				C0DE00000000000000000C05 /* LaunchFilterView.swift */,
 				C0DE00000000000000000B00 /* GuideView.swift */,
+				C0DE00000000000000000E00 /* FeedbackView.swift */,
 				A9A70C052D23B2960084511C /* AboutView.swift */,
 				A9A70C072D23CB100084511C /* AcknowledgementsView.swift */,
 			);
@@ -272,6 +277,7 @@
 				C0DE00000000000000000004 /* LaunchSchedule.swift */,
 				C0DE00000000000000000001 /* AppSettings.swift */,
 				C0DE00000000000000000C00 /* LaunchFilter.swift */,
+				C0DE00000000000000000E02 /* Feedback.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -526,6 +532,8 @@
 				A957629B2CCDF9DF00C2C7F3 /* Meteor.swift in Sources */,
 				A9A70BF62D1E60670084511C /* SettingsView.swift in Sources */,
 				C0DE00000000000000000B01 /* GuideView.swift in Sources */,
+				C0DE00000000000000000E01 /* FeedbackView.swift in Sources */,
+				C0DE00000000000000000E03 /* Feedback.swift in Sources */,
 				A967704D2D02A14D00791EBE /* LaunchDetailed.swift in Sources */,
 				A9F2F5732C7D934E007A4A11 /* PreviewSampleData.swift in Sources */,
 				A967704B2CFE6EA600791EBE /* MissionDetailsView.swift in Sources */,
