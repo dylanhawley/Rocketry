@@ -53,6 +53,7 @@ struct SettingsView: View {
                 }
             }
         }
+        .modifier(AlertPermission())
         .preferredColorScheme(.dark)
         .fullScreenCover(isPresented: $showingGuide) {
             GuideView(finishTitle: "Done")
@@ -60,13 +61,33 @@ struct SettingsView: View {
     }
 }
 
+/// Asks to send notifications once Every Launch is no longer off, and turns it off again if they are not allowed.
+///
+/// It belongs around the navigation stack, because `onChange` on a page waits for as long as another page covers it.
+private struct AlertPermission: ViewModifier {
+    @AppStorage(AppSettings.alertFilterKey, store: AppSettings.store) private var filter: LaunchFilter?
+    @State private var showingNotificationsOff = false
+
+    func body(content: Content) -> some View {
+        content
+            .notificationsOffAlert(isPresented: $showingNotificationsOff)
+            .onChange(of: filter == nil) { _, isOff in
+                guard !isOff else { return }
+                Task {
+                    if await !LaunchReminders.shared.requestPermission() {
+                        filter = nil
+                        showingNotificationsOff = true
+                    }
+                }
+            }
+    }
+}
 
 struct LaunchAlertsSettingsView: View {
     @AppStorage(LaunchAlerts.scheduleKey) private var schedule = true
     @AppStorage(LaunchAlerts.webcastKey) private var webcast = false
     @AppStorage(LaunchAlerts.resultKey) private var result = false
     @AppStorage(AppSettings.alertFilterKey, store: AppSettings.store) private var filter: LaunchFilter?
-    @State private var showingNotificationsOff = false
     @Query private var launches: [Launch]
     private let viewingPreferences = ViewingPreferences()
     private let userLocation = UserLocation.shared
@@ -123,18 +144,8 @@ struct LaunchAlertsSettingsView: View {
         }
         .navigationTitle("Launch Alerts")
         .navigationBarTitleDisplayMode(.inline)
-        .notificationsOffAlert(isPresented: $showingNotificationsOff)
         .onChange(of: [schedule, webcast, result]) {
             Task { await LaunchAlerts.shared.sync() }
-        }
-        .onChange(of: filter == nil) { _, isOff in
-            guard !isOff else { return }
-            Task {
-                if await !LaunchReminders.shared.requestPermission() {
-                    filter = nil
-                    showingNotificationsOff = true
-                }
-            }
         }
     }
 
