@@ -22,7 +22,9 @@ final class LaunchDetails {
     @ObservationIgnored private var downloads: [String: Task<LaunchDetailed, Error>] = [:]
     private static let logger = Logger(subsystem: "com.dhawley.Rocketry", category: "details")
 
-    subscript(launch: Launch) -> LaunchDetailed? { details[launch.code] }
+    subscript(launch: Launch) -> LaunchDetailed? {
+        details[launch.code]?.removingStaleLiveMarks(net: launch.net)
+    }
 
     /// Loads the details unless they are fresh. After an error the last ones stay.
     func load(_ launch: Launch, now: Date = .now) async {

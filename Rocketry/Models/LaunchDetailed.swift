@@ -10,7 +10,8 @@ import Foundation
 /// The parts of a single launch's response that the list response leaves out,
 /// and those that can change in the last minutes before a launch.
 struct LaunchDetailed: Decodable {
-    let vid_urls: [VidURL]
+    private(set) var vid_urls: [VidURL]
+    let webcast_live: Bool?
     let timeline: [TimelineEvent]?
     let image: Photo?
     let net: Date?
@@ -28,6 +29,18 @@ struct LaunchDetailed: Decodable {
 
     /// The video to feature, if there is one with a usable link.
     var featuredVideo: VidURL? { webcasts.first }
+
+    /// The details without live marks that were left on after the launch.
+    ///
+    /// The launch service can keep a video marked as live for days after the stream ended. From an hour after
+    /// the launch, the launch itself has to be marked as live too, and after 12 hours no mark counts.
+    func removingStaleLiveMarks(net: Date, now: Date = .now) -> LaunchDetailed {
+        let elapsed = now.timeIntervalSince(net)
+        guard elapsed >= 12 * 60 * 60 || (elapsed >= 60 * 60 && webcast_live != true) else { return self }
+        var details = self
+        for index in details.vid_urls.indices { details.vid_urls[index].live = false }
+        return details
+    }
 
     /// What happens during the countdown and flight, in order.
     var flightSteps: [FlightStep] {
@@ -67,7 +80,7 @@ struct LaunchDetailed: Decodable {
         let feature_image: String?
         let url: String
         let start_time: Date?
-        let live: Bool?
+        fileprivate(set) var live: Bool?
 
         var isLive: Bool { live == true }
 
