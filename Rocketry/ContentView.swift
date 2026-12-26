@@ -5,6 +5,7 @@
 //  Created by Dylan Hawley on 10/16/23.
 //
 
+import Network
 import SwiftUI
 import SwiftData
 import WidgetKit
@@ -60,8 +61,20 @@ struct ContentView: View {
             }
         }
         .onChange(of: scenePhase, initial: true) {
-            guard scenePhase == .active else { return }
-            Task { await refresh(minimumInterval: 15 * 60) }
+            switch scenePhase {
+            case .active: Task { await refresh(minimumInterval: 5 * 60) }
+            case .background: BackgroundRefresh.schedule()
+            default: break
+            }
+        }
+        .task {
+            // Catches up as soon as the phone is back online while the app is open.
+            var wasOffline = false
+            for await path in NWPathMonitor() {
+                let isOffline = path.status != .satisfied
+                if wasOffline, !isOffline { await refresh(minimumInterval: 60) }
+                wasOffline = isOffline
+            }
         }
         .onChange(of: onlyUSLaunches) { WidgetCenter.shared.reloadAllTimelines() }
         .sheet(isPresented: $showingSettings) {

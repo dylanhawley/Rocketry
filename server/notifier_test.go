@@ -119,6 +119,16 @@ func TestTimeBecomesKnown(t *testing.T) {
 	}
 }
 
+func TestExpiry(t *testing.T) {
+	for _, test := range []struct{ net, want time.Duration }{
+		{-time.Hour, pushLife}, {time.Hour, pushLife}, {5 * 24 * time.Hour, 5 * 24 * time.Hour}, {90 * 24 * time.Hour, maxPushLife},
+	} {
+		if got := expiry(now.Add(test.net), now).Sub(now); got != test.want {
+			t.Errorf("launch in %s: expires in %s, want %s", test.net, got, test.want)
+		}
+	}
+}
+
 func TestNotify(t *testing.T) {
 	store, sender := newStore(t), &fakeSender{}
 	notifier := &Notifier{store, sender}
@@ -225,7 +235,7 @@ func TestAPNs(t *testing.T) {
 	status, reason := 200, ""
 	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.ProtoMajor != 2 || r.URL.Path != "/3/device/"+token || r.Header.Get("apns-topic") != "topic" ||
-			r.Header.Get("apns-push-type") != "alert" || r.Header.Get("apns-collapse-id") != "a" {
+			r.Header.Get("apns-push-type") != "alert" || r.Header.Get("apns-expiration") != fmt.Sprint(now.Add(time.Hour).Unix()) || r.Header.Get("apns-collapse-id") != "a" {
 			t.Errorf("unexpected request %s %s %v", r.Proto, r.URL, r.Header)
 		}
 		parts := strings.Split(strings.TrimPrefix(r.Header.Get("Authorization"), "bearer "), ".")
@@ -255,7 +265,9 @@ func TestAPNs(t *testing.T) {
 		t.Fatal(err)
 	}
 	apns.client = server.Client()
-	send := func() error { return apns.Send(context.Background(), token, Push{"a", "T", "B"}, now) }
+	send := func() error {
+		return apns.Send(context.Background(), token, Push{"a", "T", "B", now.Add(time.Hour)}, now)
+	}
 	if err := send(); err != nil {
 		t.Fatal(err)
 	}

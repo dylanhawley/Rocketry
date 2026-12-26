@@ -4,10 +4,8 @@
 //
 
 import OSLog
-import SwiftData
 import SwiftUI
 import UserNotifications
-import WidgetKit
 
 /// Signs the phone up with Rocketry's server for news about the launches that have a reminder.
 ///
@@ -152,19 +150,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         didReceiveRemoteNotification userInfo: [AnyHashable: Any],
         fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
     ) {
-        Task { completionHandler(await updateLaunches()) }
-    }
-
-    private func updateLaunches() async -> UIBackgroundFetchResult {
-        do {
-            // There is little time in the background, so the weather waits until the app is opened.
-            let context = RocketryApp.container.mainContext
-            try LaunchResultCollection.store(try await LaunchResultCollection.fetchResults(), in: context, canDelete: false)
-            await LaunchReminders.shared.sync(with: try context.fetch(FetchDescriptor<Launch>()))
-            WidgetCenter.shared.reloadAllTimelines()
-            return .newData
-        } catch {
-            return .failed
-        }
+        Task { completionHandler(await BackgroundRefresh.run() ? .newData : .failed) }
     }
 }

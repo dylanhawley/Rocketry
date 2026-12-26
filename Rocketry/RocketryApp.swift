@@ -26,5 +26,10 @@ struct RocketryApp: App {
             ContentView()
         }
         .modelContainer(Self.container)
+        .backgroundTask(.appRefresh(BackgroundRefresh.identifier)) {
+            // Each request covers one run, so the next one is requested first.
+            await BackgroundRefresh.schedule()
+            await BackgroundRefresh.run()
+        }
     }
 }

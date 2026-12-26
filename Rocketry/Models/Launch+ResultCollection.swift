@@ -130,6 +130,17 @@ extension LaunchResultCollection {
         }
     }
 
+    /// The saved launches that were withdrawn or are too old to keep.
+    func outdated(among launches: [Launch], now: Date = .now) -> [Launch] {
+        let codes = Set(results.map(\.id))
+        let oldest = now.addingTimeInterval(-Double(Self.historyDays) * 24 * 60 * 60)
+        // A launch missing from the period that the page covers was withdrawn.
+        let lastCovered = skippedCount == 0 ? results.map(\.net).max() : nil
+        return launches.filter { launch in
+            !codes.contains(launch.code) && (launch.net < oldest || lastCovered.map { launch.net < $0 } == true)
+        }
+    }
+
     /// Saves the downloaded launches and returns the stored ones.
     @MainActor
     @discardableResult
@@ -156,15 +167,7 @@ extension LaunchResultCollection {
         }
 
         if canDelete {
-            let codes = Set(collection.results.map(\.id))
-            let oldest = now.addingTimeInterval(-Double(historyDays) * 24 * 60 * 60)
-            // A launch missing from the period that the page covers was withdrawn.
-            let lastCovered = collection.skippedCount == 0 ? collection.results.map(\.net).max() : nil
-            for launch in existing where !codes.contains(launch.code) {
-                if launch.net < oldest || lastCovered.map({ launch.net < $0 }) == true {
-                    modelContext.delete(launch)
-                }
-            }
+            collection.outdated(among: existing, now: now).forEach(modelContext.delete)
         }
 
         try modelContext.save()

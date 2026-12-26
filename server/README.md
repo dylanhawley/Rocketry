@@ -21,7 +21,7 @@ A phone sends its push token, the launches it follows and the alerts it wants. T
 {"token": "<hex>", "launches": ["<launch id>"], "alerts": {"schedule": true, "webcast": false, "result": false}}
 ```
 
-After each download, the server compares every followed launch with what the phone was last told. It sends one alert when a launch moved by 15 minutes or more, got or lost its set time, went on hold, was withdrawn, or has a live webcast or a result. If Apple can't be reached, the alert goes out after the next download. A phone is deleted when it follows nothing any more or when Apple says that its token is gone.
+After each download, the server compares every followed launch with what the phone was last told. It sends one alert when a launch moved by 15 minutes or more, got or lost its set time, went on hold, was withdrawn, or has a live webcast or a result. Apple keeps trying to reach an offline phone until the launch, for 12 hours at least and 30 days at most. If Apple can't be reached, the alert goes out after the next download. A phone is deleted when it follows nothing any more or when Apple says that its token is gone.
 
 The push key is for Apple's production service, so it reaches TestFlight and App Store builds, but not builds from Xcode.
 

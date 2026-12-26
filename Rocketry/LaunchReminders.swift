@@ -37,6 +37,16 @@ final class LaunchReminders {
         return schedule.hasTime && date > now ? date : nil
     }
 
+    /// Fires at an exact moment. Without a time zone, it would shift when the phone travels to another one.
+    nonisolated static func trigger(at date: Date) -> UNCalendarNotificationTrigger {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        var components = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
+        components.calendar = calendar
+        components.timeZone = .gmt
+        return UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+    }
+
     /// Whether a reminder turned on now could still notify before the launch.
     ///
     /// A launch without a set time counts, because its reminder is scheduled once the time is known.
@@ -93,10 +103,8 @@ final class LaunchReminders {
         content.body = "\(launch.vehicle) is set to launch in 30 minutes from \(launch.location.localityAndAdministrativeArea)."
         content.sound = .default
 
-        let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: fireDate)
-        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
         // Adding a request replaces a pending one that has the same identifier.
-        try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+        try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: Self.trigger(at: fireDate)))
     }
 
     private func identifier(_ code: String) -> String { "launch-\(code)" }

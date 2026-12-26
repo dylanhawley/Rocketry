@@ -225,6 +225,9 @@ final class LaunchStoreTests: XCTestCase {
         ])
         try store([launchJSON(id: "kept", net: "2026-12-26T00:00:00Z")], canDelete: false)
         XCTAssertEqual(try codes().count, 4)
+        let latest = try LaunchResultCollection.decode(page([launchJSON(id: "kept", net: "2026-12-26T00:00:00Z")]))
+        let outdated = latest.outdated(among: try container.mainContext.fetch(FetchDescriptor<Launch>()), now: now)
+        XCTAssertEqual(Set(outdated.map(\.code)), ["old", "withdrawn"])
 
         try store([launchJSON(id: "kept", net: "2026-12-26T00:00:00Z")])
         XCTAssertEqual(try codes(), ["kept", "beyond the page"])
@@ -276,6 +279,17 @@ final class LaunchScheduleTests: XCTestCase {
             ISO8601DateFormatter().date(from: "2027-01-01T02:00:00Z"))
         XCTAssertNil(LaunchReminders.fireDate(for: schedule("2027-01-01T00:00:00Z", .month), now: now))
         XCTAssertNil(LaunchReminders.fireDate(for: schedule("2026-12-31T00:10:00Z", .minute), now: now))
+    }
+
+    func testReminderKeepsItsMomentInAnotherTimeZone() {
+        let original = NSTimeZone.default
+        defer { NSTimeZone.default = original }
+        let date = Date(timeIntervalSince1970: (Date.now.timeIntervalSince1970 + 5 * 3600).rounded())
+        NSTimeZone.default = newYork
+        let trigger = LaunchReminders.trigger(at: date)
+        NSTimeZone.default = TimeZone(identifier: "America/Los_Angeles")!
+        XCTAssertEqual(trigger.dateComponents.timeZone, .gmt)
+        XCTAssertEqual(trigger.nextTriggerDate(), date)
     }
 
     func testReminderIsOfferedWhileItCanStillNotify() {
