@@ -23,8 +23,9 @@ export default function PrivacyPolicy() {
       </p>
       {isInPrivacyPolicy("1.2.0") ? (
         <p>
-          The app asks for your approximate location only if you choose launches &quot;Near You&quot;. Your device uses
-          it to work out which launches you could see, and keeps it until you choose something else. It is not sent to
+          The app asks for your approximate location only if you choose launches &quot;Near You&quot;. If you also want
+          alerts about launches near you when you travel, you can allow location Always. Your device then notices when
+          you move to another area, even while the app is closed. Your device uses your location to work out which launches you could see, and keeps it until you choose something else. It is not sent to
           our server. Apple receives it to provide the forecast where you are.
         </p>
       ) : (
