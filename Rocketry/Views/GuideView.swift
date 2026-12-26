@@ -212,7 +212,7 @@ private struct GuideLaunchSites: View {
             .pickerStyle(.segmented)
             Text(filter.area == .nearYou
                  ? "These are launches you could see from where you are. Your location is not sent to Rocketry."
-                 : "You can change this at the top of the list, and choose single states, countries and spaceports.")
+                 : "You can change this with the button next to the search field, and choose single states, countries and spaceports.")
                 .font(.footnote)
                 .foregroundStyle(.white.opacity(0.75))
         }
