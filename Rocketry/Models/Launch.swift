@@ -29,6 +29,8 @@ class Launch {
     var location: Location
     var timezone_name: String
     var weather: WeatherModel?
+    /// The weather where the user is, for launches they could see from there.
+    var viewerWeather: WeatherModel?
     /// Whether a webcast was on air when the launches were last downloaded.
     var isWebcastLive: Bool = false
 
@@ -154,7 +156,6 @@ extension Launch {
         searchText: String,
         onlyFutureLaunches: Bool = false,
         onlyPastLaunches: Bool = false,
-        onlyUSLaunches: Bool = true,
         startDate: Date? = nil,
         endDate: Date? = nil
     ) -> Predicate<Launch> {
@@ -168,7 +169,6 @@ extension Launch {
              launch.vehicle.localizedStandardContains(searchText) ||
              launch.launch_service_provider.localizedStandardContains(searchText) ||
              launch.details.localizedStandardContains(searchText)) &&
-            (!onlyUSLaunches || launch.country_code == "USA") &&
             launch.net > earliest && launch.net <= latest
         }
     }

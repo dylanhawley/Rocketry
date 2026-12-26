@@ -16,7 +16,10 @@ struct ContentView: View {
 
     @State private var searchText: String = String()
     @AppStorage("usePadTimeZone") private var usePadTimeZone: Bool = false
-    @AppStorage(AppSettings.onlyUSLaunchesKey, store: AppSettings.store) private var onlyUSLaunches: Bool = true
+    @AppStorage(AppSettings.listFilterKey, store: AppSettings.store) private var listFilter = AppSettings.listFilter
+    @AppStorage(AppSettings.alertFilterKey, store: AppSettings.store) private var alertFilter: LaunchFilter?
+    private let userLocation = UserLocation.shared
+    @State private var showingFilter = false
     @State private var showingSettings = false
     @AppStorage(GuideView.hasSeenKey) private var hasSeenGuide = false
     @State private var showingGuide = false
@@ -28,9 +31,10 @@ struct ContentView: View {
         NavigationStack(path: $path) {
             LaunchList(
                 searchText: searchText,
-                onlyUSLaunches: onlyUSLaunches,
+                filter: listFilter,
                 isRefreshing: isRefreshing,
-                refreshError: refreshError
+                refreshError: refreshError,
+                changeFilter: { showingFilter = true }
             )
             .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search Launches")
             .navigationTitle("Launches")
@@ -40,11 +44,24 @@ struct ContentView: View {
             .preferredColorScheme(.dark)
             .scrollIndicators(.never)
             .toolbar {
+                ToolbarItem(placement: .largeSubtitle) {
+                    Button { showingFilter = true } label: {
+                        HStack(spacing: 4) {
+                            Text(listFilter.text)
+                            Image(systemName: "chevron.down").imageScale(.small)
+                        }
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.tint)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Showing \(listFilter.text)")
+                    .accessibilityHint("Chooses which launches to show")
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
-                        Picker(selection: $onlyUSLaunches, label: Text("Select Launch Sites")) {
-                            Text("US Launches").tag(true)
-                            Text("Worldwide Launches").tag(false)
+                        Button { showingFilter = true } label: {
+                            Label("Show Launches", systemImage: "line.3.horizontal.decrease")
                         }
                         Picker(selection: $usePadTimeZone, label: Text("Select Timezone")) {
                             Text("System Timezone").tag(false)
@@ -62,7 +79,9 @@ struct ContentView: View {
         }
         .onChange(of: scenePhase, initial: true) {
             switch scenePhase {
-            case .active: Task { await refresh(minimumInterval: 5 * 60) }
+            case .active:
+                userLocation.update()
+                Task { await refresh(minimumInterval: 5 * 60) }
             case .background: BackgroundRefresh.schedule()
             default: break
             }
@@ -76,7 +95,11 @@ struct ContentView: View {
                 wasOffline = isOffline
             }
         }
-        .onChange(of: onlyUSLaunches) { WidgetCenter.shared.reloadAllTimelines() }
+        .onChange(of: listFilter) { WidgetCenter.shared.reloadAllTimelines() }
+        .onChange(of: [listFilter.area, alertFilter?.area]) { userLocation.update() }
+        .onChange(of: alertFilter) { Task { await LaunchReminders.shared.update() } }
+        .onChange(of: userLocation.viewpoint) { Task { await updateNearYou() } }
+        .sheet(isPresented: $showingFilter) { ListFilterView() }
         .sheet(isPresented: $showingSettings) {
             SettingsView()
         }
@@ -90,6 +113,20 @@ struct ContentView: View {
             transaction.disablesAnimations = true
             withTransaction(transaction) { showingGuide = true }
         }
+    }
+
+    /// Loads the weather where the user is now, which is not known yet or was for another place.
+    private func updateNearYou() async {
+        guard let launches = try? modelContext.fetch(FetchDescriptor<Launch>()) else { return }
+        launches.forEach { $0.viewerWeather = nil }
+        if let viewpoint = userLocation.viewpoint {
+            await LaunchResultCollection.updateWeather(for: launches.filter {
+                $0.net > .now && $0.needsWeather() && viewpoint.canSee($0)
+            })
+        }
+        try? modelContext.save()
+        WidgetCenter.shared.reloadAllTimelines()
+        await LaunchReminders.shared.sync(with: launches)
     }
 
     private func refresh(minimumInterval: TimeInterval) async {

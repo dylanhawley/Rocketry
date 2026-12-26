@@ -21,6 +21,10 @@ struct RocketryApp: App {
         }
     }()
 
+    init() {
+        AppSettings.migrate()
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()

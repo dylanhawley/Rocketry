@@ -6,6 +6,10 @@
 	<array>
 		<string>com.dhawley.Rocketry.refresh</string>
 	</array>
+	<key>NSLocationDefaultAccuracyReduced</key>
+	<true/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Rocketry finds launches you could see from where you are. Your location is not sent to Rocketry's server.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>

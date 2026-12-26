@@ -14,16 +14,16 @@ struct Provider: TimelineProvider {
 
     @MainActor
     private func nextLaunch(after date: Date = .now) -> Launch? {
-        var descriptor = FetchDescriptor<Launch>(
+        let descriptor = FetchDescriptor<Launch>(
             predicate: Launch.predicate(
                 searchText: "",
-                onlyUSLaunches: AppSettings.onlyUSLaunches,
                 startDate: date
             ),
             sortBy: [SortDescriptor(\Launch.net, order: .forward)]
         )
-        descriptor.fetchLimit = 1
-        return try? Self.container?.mainContext.fetch(descriptor).first
+        let matcher = LaunchMatcher(
+            filter: AppSettings.listFilter, thresholds: .current, viewpoint: AppSettings.viewpoint)
+        return try? Self.container?.mainContext.fetch(descriptor).first(where: matcher.matches)
     }
 
     func placeholder(in context: Context) -> SimpleEntry {

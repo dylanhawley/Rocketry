@@ -57,9 +57,12 @@ extension Launch {
         isWebcastLive = other.isWebcastLive
     }
 
-    /// Forecasts reach ten days ahead. Launches that already happened keep the weather they had.
-    func needsWeather(now: Date = .now) -> Bool {
-        guard schedule.hasTime, net < now.addingTimeInterval(10 * 24 * 60 * 60) else { return false }
+    /// Forecasts reach ten days ahead.
+    static let forecastPeriod: TimeInterval = 10 * 24 * 60 * 60
+
+    /// Whether the forecast should be loaded, if there is one yet. Launches that already happened keep the weather they had.
+    func needsWeather(within period: TimeInterval = Launch.forecastPeriod, now: Date = .now) -> Bool {
+        guard schedule.hasTime, net < now.addingTimeInterval(period) else { return false }
         return weather == nil || net > now.addingTimeInterval(-60 * 60)
     }
 }
@@ -101,20 +104,30 @@ extension LaunchResultCollection {
         AppSettings.lastRefresh = .now
 
         // The launches are already on screen by now; the weather fills in as it arrives.
-        let pending = launches.filter { $0.needsWeather() }
-        await withTaskGroup(of: (Int, WeatherModel?).self) { group in
-            for (index, launch) in pending.enumerated() {
-                let coordinate = launch.location.coordinate
-                let date = launch.net
-                group.addTask { (index, await forecast(for: coordinate, at: date)) }
-            }
-            for await (index, weather) in group {
-                if let weather { pending[index].weather = weather }
-            }
-        }
+        await updateWeather(for: launches.filter { $0.needsWeather() })
         try modelContext.save()
         logger.debug("Refresh complete.")
         return true
+    }
+
+    /// Loads the forecast at the launch pads and, for launches the user could see, where they are.
+    @MainActor
+    static func updateWeather(for launches: [Launch]) async {
+        let viewpoint = AppSettings.usesLocation ? AppSettings.viewpoint : nil
+        await withTaskGroup(of: (Int, isViewer: Bool, WeatherModel?).self) { group in
+            for (index, launch) in launches.enumerated() {
+                let date = launch.net
+                let coordinate = launch.location.coordinate
+                group.addTask { (index, false, await forecast(for: coordinate, at: date)) }
+                if let viewpoint, viewpoint.canSee(launch) {
+                    group.addTask { (index, true, await forecast(for: viewpoint.coordinate, at: date)) }
+                }
+            }
+            for await (index, isViewer, weather) in group {
+                guard let weather else { continue }
+                if isViewer { launches[index].viewerWeather = weather } else { launches[index].weather = weather }
+            }
+        }
     }
 
     /// The weather during the hour after a date, or `nil` if it could not be loaded.

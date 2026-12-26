@@ -9,38 +9,51 @@ import SwiftUI
 import SwiftData
 
 struct LaunchList: View {
-    @Query private var futureLaunches: [Launch]
-    @Query private var pastLaunches: [Launch]
+    @Query private var allFutureLaunches: [Launch]
+    @Query private var allPastLaunches: [Launch]
     @Namespace private var namespace
     @State private var playing: PlayingWebcast?
     @State private var showingNotificationsOff = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.openURL) private var openURL
 
     private let searchText: String
-    private let onlyUSLaunches: Bool
+    private let filter: LaunchFilter
+    private let changeFilter: () -> Void
+    private let viewingPreferences = ViewingPreferences()
+    private let userLocation = UserLocation.shared
     private let isRefreshing: Bool
     private let refreshError: String?
 
     init(
         searchText: String = String(),
-        onlyUSLaunches: Bool = true,
+        filter: LaunchFilter = LaunchFilter(),
         isRefreshing: Bool = false,
-        refreshError: String? = nil
+        refreshError: String? = nil,
+        changeFilter: @escaping () -> Void = {}
     ) {
         self.searchText = searchText
-        self.onlyUSLaunches = onlyUSLaunches
+        self.filter = filter
+        self.changeFilter = changeFilter
         self.isRefreshing = isRefreshing
         self.refreshError = refreshError
 
         let oldest = Calendar.current.date(byAdding: .day, value: -LaunchResultCollection.historyDays, to: Date())
-        _futureLaunches = Query(
-            filter: Launch.predicate(searchText: searchText, onlyFutureLaunches: true, onlyUSLaunches: onlyUSLaunches),
+        _allFutureLaunches = Query(
+            filter: Launch.predicate(searchText: searchText, onlyFutureLaunches: true),
             sort: \Launch.net, order: .forward)
-        _pastLaunches = Query(
-            filter: Launch.predicate(searchText: searchText, onlyPastLaunches: true, onlyUSLaunches: onlyUSLaunches, startDate: oldest),
+        _allPastLaunches = Query(
+            filter: Launch.predicate(searchText: searchText, onlyPastLaunches: true, startDate: oldest),
             sort: \Launch.net, order: .reverse)
     }
+
+    /// Distances and forecasts can't be part of a query, so the launches are filtered here.
+    private var matcher: LaunchMatcher {
+        LaunchMatcher(filter: filter, thresholds: viewingPreferences.thresholds, viewpoint: userLocation.viewpoint)
+    }
+    private var futureLaunches: [Launch] { allFutureLaunches.filter(matcher.matches) }
+    private var pastLaunches: [Launch] { allPastLaunches.filter(matcher.matches) }
 
     private var isEmpty: Bool { futureLaunches.isEmpty && pastLaunches.isEmpty }
 
@@ -84,7 +97,7 @@ struct LaunchList: View {
         .animation(.default, value: liveLaunch)
         .missionView(for: $playing)
         .notificationsOffAlert(isPresented: $showingNotificationsOff)
-        .task(id: [scenePhase == .active, onlyUSLaunches]) { await followWebcasts() }
+        .task(id: WebcastTask(isActive: scenePhase == .active, matcher: matcher)) { await followWebcasts() }
     }
 
     /// The launch whose webcast is on air, which goes to the top of the list.
@@ -94,15 +107,22 @@ struct LaunchList: View {
         }
     }
 
+    /// What the check for webcasts depends on.
+    private struct WebcastTask: Equatable {
+        let isActive: Bool
+        let matcher: LaunchMatcher
+    }
+
     /// Checks the launch that is about to happen for a webcast, for as long as the list is in use.
     private func followWebcasts() async {
         guard scenePhase == .active else { return }
         while !Task.isCancelled {
             let now = Date.now
             let nearby = FetchDescriptor(predicate: Launch.predicate(
-                searchText: "", onlyUSLaunches: onlyUSLaunches,
+                searchText: "",
                 startDate: now.addingTimeInterval(-12 * 60 * 60), endDate: now.addingTimeInterval(12 * 60 * 60)))
-            if let launches = try? modelContext.fetch(nearby), let launch = Launch.liveCandidate(among: launches) {
+            if let launches = try? modelContext.fetch(nearby).filter(matcher.matches),
+               let launch = Launch.liveCandidate(among: launches) {
                 await LaunchDetails.shared.load(launch)
             }
             // Details that are still fresh are not downloaded again.
@@ -120,7 +140,7 @@ struct LaunchList: View {
     }
 
     private func row(for launch: Launch) -> some View {
-        styled(LaunchRow(launch: launch), for: launch)
+        styled(LaunchRow(launch: launch, isGoodToWatch: matcher.isGoodToWatch(launch)), for: launch)
     }
 
     /// Lays out a row and links it to the launch's page.
@@ -152,6 +172,27 @@ struct LaunchList: View {
                 Label("Couldn't Load Launches", systemImage: "wifi.exclamationmark")
             } description: {
                 Text("\(refreshError)\nPull down to try again.")
+            }
+        } else if filter.area == .nearYou, userLocation.viewpoint == nil {
+            ContentUnavailableView {
+                Label("Where Are You?", systemImage: "location.slash")
+            } description: {
+                Text("Rocketry needs your approximate location to find launches you could see.")
+            } actions: {
+                if userLocation.isDenied {
+                    Button("Open Settings") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    }
+                }
+                Button("Show Other Launches", action: changeFilter)
+            }
+        } else if !allFutureLaunches.isEmpty || !allPastLaunches.isEmpty {
+            ContentUnavailableView {
+                Label("No Launches to Show", systemImage: "line.3.horizontal.decrease")
+            } description: {
+                Text("None of the upcoming launches match \(filter.text).")
+            } actions: {
+                Button("Show Other Launches", action: changeFilter)
             }
         } else {
             ContentUnavailableView("No Launches", image: "rocket", description: Text("Pull down to refresh."))
