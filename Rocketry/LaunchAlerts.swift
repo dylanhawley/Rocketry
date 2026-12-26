@@ -149,8 +149,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     /// Moves the reminders when an alert says that a launch changed. iOS does not always wake the app for this.
     func application(
         _ application: UIApplication,
-        didReceiveRemoteNotification userInfo: [AnyHashable: Any]
-    ) async -> UIBackgroundFetchResult {
+        didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+        fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+    ) {
+        Task { completionHandler(await updateLaunches()) }
+    }
+
+    private func updateLaunches() async -> UIBackgroundFetchResult {
         do {
             // There is little time in the background, so the weather waits until the app is opened.
             let context = RocketryApp.container.mainContext
