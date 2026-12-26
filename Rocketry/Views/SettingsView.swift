@@ -64,21 +64,24 @@ struct SettingsView: View {
     }
 }
 
-/// Asks to send notifications once Every Launch is no longer off, and turns it off again if they are not allowed.
+/// Asks to send notifications once there is an alert, and removes it again if they are not allowed.
 ///
 /// It belongs around the navigation stack, because `onChange` on a page waits for as long as another page covers it.
 private struct AlertPermission: ViewModifier {
-    @AppStorage(AppSettings.alertFilterKey, store: AppSettings.store) private var filter: LaunchFilter?
+    @AppStorage(AppSettings.alertProfileKey, store: AppSettings.store) private var profile = AlertProfile()
     @State private var showingNotificationsOff = false
 
     func body(content: Content) -> some View {
         content
             .notificationsOffAlert(isPresented: $showingNotificationsOff)
-            .onChange(of: filter == nil) { _, isOff in
+            .onChange(of: profile.alerts.isEmpty) { _, isOff in
                 guard !isOff else { return }
                 Task {
-                    if await !LaunchReminders.shared.requestPermission() {
-                        filter = nil
+                    if await LaunchReminders.shared.requestPermission() {
+                        // Launches in the next days are announced once that is allowed.
+                        await LaunchReminders.shared.update()
+                    } else {
+                        profile.alerts = []
                         showingNotificationsOff = true
                     }
                 }
@@ -90,10 +93,12 @@ struct LaunchAlertsSettingsView: View {
     @AppStorage(LaunchAlerts.scheduleKey) private var schedule = true
     @AppStorage(LaunchAlerts.webcastKey) private var webcast = false
     @AppStorage(LaunchAlerts.resultKey) private var result = false
-    @AppStorage(AppSettings.alertFilterKey, store: AppSettings.store) private var filter: LaunchFilter?
+    @AppStorage(AppSettings.alertProfileKey, store: AppSettings.store) private var profile = AlertProfile()
     @Query private var launches: [Launch]
     private let viewingPreferences = ViewingPreferences()
     private let userLocation = UserLocation.shared
+    /// The alert that is being made or changed.
+    @State private var draft: LaunchAlert?
 
     init() {
         _launches = Query(filter: Launch.predicate(searchText: "", onlyFutureLaunches: true), sort: \Launch.net)
@@ -107,31 +112,24 @@ struct LaunchAlertsSettingsView: View {
                 } label: {
                     Label("Launches I Swipe", systemImage: "bell.fill")
                 }
-                NavigationLink {
-                    AlertFilterView(filter: $filter)
-                } label: {
-                    LabeledContent {
-                        Text(filter?.areaText ?? "Off")
-                    } label: {
-                        Label("Every Launch", systemImage: "location.fill")
-                    }
+                ForEach(profile.alerts) { alert in
+                    Button { draft = alert } label: { row(for: alert) }
+                        .buttonStyle(.plain)
                 }
-                if filter != nil {
-                    Toggle(isOn: Binding { filter?.onlyGoodToWatch ?? false } set: { filter?.onlyGoodToWatch = $0 }) {
-                        Label("Only When Good to Watch", systemImage: "eye.fill")
-                    }
-                }
+                .onDelete { profile.alerts.remove(atOffsets: $0) }
+                addMenu
             } header: {
-                Text("Remind Me 30 Minutes Before")
+                Text("Remind Me Of")
             } footer: {
-                if let filter {
-                    if filter.area == .nearYou, userLocation.viewpoint == nil {
-                        LocationNote()
+                VStack(alignment: .leading, spacing: 8) {
+                    if profile.alerts.isEmpty {
+                        Text("Add alerts for the launches you care about, such as every Starship, or good ones near you.")
                     } else {
-                        Text(summary(of: filter))
+                        Text(summary)
                     }
-                } else {
-                    Text("Choose Every Launch to be reminded without swiping, such as of all launches near you.")
+                    if profile.usesLocation {
+                        if userLocation.viewpoint == nil { LocationNote() } else { TravelNote() }
+                    }
                 }
             }
 
@@ -147,28 +145,74 @@ struct LaunchAlertsSettingsView: View {
         }
         .navigationTitle("Launch Alerts")
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $draft) { alert in
+            let index = profile.alerts.firstIndex { $0.id == alert.id }
+            AlertEditorView(alert: alert, isNew: index == nil) { changed in
+                if let index = profile.alerts.firstIndex(where: { $0.id == changed.id }) {
+                    profile.alerts[index] = changed
+                } else {
+                    profile.alerts.append(changed)
+                }
+            } delete: {
+                profile.alerts.removeAll { $0.id == alert.id }
+            }
+        }
         .onChange(of: [schedule, webcast, result]) {
             Task { await LaunchAlerts.shared.sync() }
         }
     }
 
-    /// Says which launches the choice covers now, so that its effect is clear.
-    private func summary(of filter: LaunchFilter) -> String {
-        let matcher = LaunchMatcher(
-            filter: filter, thresholds: viewingPreferences.thresholds, viewpoint: userLocation.viewpoint)
-        let codes = LaunchReminders.automaticCodes(among: launches, matcher: matcher)
-        var text = "No launch in the next 10 days matches yet. You will be reminded when one does."
-        if let next = launches.first(where: { codes.contains($0.code) }) {
-            let date = next.net.formatted(.dateTime.weekday(.wide).month().day().hour().minute())
-            text = "Next: \(next.mission.removingParenthesizedText()), \(date)."
-            if codes.count > 1 { text += " \(codes.count - 1) more in the next 10 days." }
+    /// Offers common alerts with one tap, and an editor for any other.
+    private var addMenu: some View {
+        Menu {
+            ForEach(LaunchAlert.suggestions.filter { new in !profile.alerts.contains(where: new.isSame) }) { alert in
+                Button {
+                    var added = alert
+                    added.id = UUID()
+                    profile.alerts.append(added)
+                } label: {
+                    Text(alert.rocketsText)
+                    Text(alert.detailText)
+                }
+            }
+            Button { draft = LaunchAlert() } label: { Label("Custom Alert", systemImage: "slider.horizontal.3") }
+        } label: {
+            Label("Add Alert", systemImage: "plus.circle.fill")
+                // Without this, only the text and icon open the menu, not the rest of the row.
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
         }
-        if filter.onlyGoodToWatch {
-            text += filter.area == .nearYou
-                ? " The forecast has to be good at the launch pad and where you are."
-                : " The forecast has to be good at the launch pad."
+    }
+
+    private func row(for alert: LaunchAlert) -> some View {
+        HStack {
+            Label {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(alert.rocketsText)
+                    Text(alert.detailText).font(.footnote).foregroundStyle(.secondary)
+                }
+            } icon: {
+                Image(systemName: alert.filter.area == .nearYou ? "location.fill" : "bell.badge.fill")
+            }
+            Spacer()
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
         }
-        return text
+        .contentShape(.rect)
+    }
+
+    /// Says which launches the alerts cover now, so that their effect is clear.
+    private var summary: String {
+        let matchers = profile.matchers(thresholds: viewingPreferences.thresholds, viewpoint: userLocation.viewpoint)
+        let codes = LaunchReminders.automaticCodes(among: launches, matchers: matchers)
+        guard let next = launches.first(where: { codes.contains($0.code) }) else {
+            return "No launch in the next 10 days matches yet. You will be reminded when one does."
+        }
+        let date = next.net.formatted(.dateTime.weekday(.wide).month().day().hour().minute())
+        let more = codes.count > 1 ? " \(codes.count - 1) more in the next 10 days." : ""
+        return "Next: \(next.mission.removingParenthesizedText()), \(date)." + more
     }
 }
 

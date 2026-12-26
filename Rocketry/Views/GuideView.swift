@@ -292,7 +292,7 @@ private struct GuideReminder: View {
             .font(.headline)
             .contentTransition(.opacity)
 
-            Text("This one is only for practice. To be reminded of every launch near you or in a place, go to Settings, then Launch Alerts.")
+            Text("This one is only for practice. To be alerted by rocket, place or forecast without swiping, go to Settings, then Launch Alerts.")
                 .font(.footnote)
                 .foregroundStyle(.white.opacity(0.75))
         }

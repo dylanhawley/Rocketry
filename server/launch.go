@@ -40,7 +40,20 @@ type Abbrev struct {
 }
 
 type Rocket struct {
-	Configuration Named `json:"configuration"`
+	Configuration Named   `json:"configuration"`
+	LauncherStage []Stage `json:"launcher_stage"`
+}
+
+// Stage is a first stage or a side booster. Launch Library lists them once they are assigned.
+type Stage struct {
+	Type    string   `json:"type"`
+	Landing *Landing `json:"landing"`
+}
+
+type Landing struct {
+	Attempt *bool `json:"attempt"`
+	// Type is "RTLS" for a return to the launch site.
+	Type *Abbrev `json:"type"`
 }
 
 type Mission struct {

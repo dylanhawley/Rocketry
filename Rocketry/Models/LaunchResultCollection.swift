@@ -74,9 +74,24 @@ struct LaunchResultCollection: Decodable {
 
         struct Rocket: Decodable {
             let configuration: RocketConfiguration
+            let launcher_stage: [Stage]?
 
             struct RocketConfiguration: Decodable {
                 let name: String
+            }
+
+            /// A first stage or a side booster.
+            struct Stage: Decodable {
+                let landing: Landing?
+
+                struct Landing: Decodable {
+                    let attempt: Bool?
+                    let type: LandingType?
+
+                    struct LandingType: Decodable {
+                        let abbrev: String
+                    }
+                }
             }
         }
 

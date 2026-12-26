@@ -6,6 +6,8 @@
 	<array>
 		<string>com.dhawley.Rocketry.refresh</string>
 	</array>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Rocketry can tell you about launches near you when you travel, even while it is closed. Your location is not sent to Rocketry's server.</string>
 	<key>NSLocationDefaultAccuracyReduced</key>
 	<true/>
 	<key>NSLocationWhenInUseUsageDescription</key>

@@ -17,7 +17,7 @@ struct ContentView: View {
     @State private var searchText: String = String()
     @AppStorage("usePadTimeZone") private var usePadTimeZone: Bool = false
     @AppStorage(AppSettings.listFilterKey, store: AppSettings.store) private var listFilter = AppSettings.listFilter
-    @AppStorage(AppSettings.alertFilterKey, store: AppSettings.store) private var alertFilter: LaunchFilter?
+    @AppStorage(AppSettings.alertProfileKey, store: AppSettings.store) private var alertProfile = AlertProfile()
     private let userLocation = UserLocation.shared
     @State private var showingFilter = false
     @State private var showingSettings = false
@@ -83,9 +83,8 @@ struct ContentView: View {
             }
         }
         .onChange(of: listFilter) { WidgetCenter.shared.reloadAllTimelines() }
-        .onChange(of: [listFilter.area, alertFilter?.area]) { userLocation.update() }
-        .onChange(of: alertFilter) { Task { await LaunchReminders.shared.update() } }
-        .onChange(of: userLocation.viewpoint) { Task { await updateNearYou() } }
+        .onChange(of: [listFilter.area == .nearYou, alertProfile.usesLocation]) { userLocation.update() }
+        .onChange(of: alertProfile) { Task { await LaunchReminders.shared.update() } }
         .sheet(isPresented: $showingFilter) { ListFilterView() }
         .sheet(isPresented: $showingSettings) {
             SettingsView()
@@ -100,20 +99,6 @@ struct ContentView: View {
             transaction.disablesAnimations = true
             withTransaction(transaction) { showingGuide = true }
         }
-    }
-
-    /// Loads the weather where the user is now, which is not known yet or was for another place.
-    private func updateNearYou() async {
-        guard let launches = try? modelContext.fetch(FetchDescriptor<Launch>()) else { return }
-        launches.forEach { $0.viewerWeather = nil }
-        if let viewpoint = userLocation.viewpoint {
-            await LaunchResultCollection.updateWeather(for: launches.filter {
-                $0.net > .now && $0.needsWeather() && viewpoint.canSee($0)
-            })
-        }
-        try? modelContext.save()
-        WidgetCenter.shared.reloadAllTimelines()
-        await LaunchReminders.shared.sync(with: launches)
     }
 
     private func refresh(minimumInterval: TimeInterval) async {

@@ -33,6 +33,8 @@ class Launch {
     var viewerWeather: WeatherModel?
     /// Whether a webcast was on air when the launches were last downloaded.
     var isWebcastLive: Bool = false
+    /// Whether a booster is planned to land back at the launch site, or `nil` if the source did not say.
+    var boosterReturns: Bool?
 
     /// Creates a new launch from the specified values.
     init(
@@ -57,7 +59,8 @@ class Launch {
         latitude: Double,
         timezone_name: String,
         weather: WeatherModel? = nil,
-        isWebcastLive: Bool = false
+        isWebcastLive: Bool = false,
+        boosterReturns: Bool? = nil
     ) {
         self.code = code
         self.url = url
@@ -77,6 +80,7 @@ class Launch {
         self.timezone_name = timezone_name
         self.weather = weather
         self.isWebcastLive = isWebcastLive
+        self.boosterReturns = boosterReturns
     }
 }
 

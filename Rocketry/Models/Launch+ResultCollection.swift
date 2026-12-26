@@ -33,7 +33,8 @@ extension Launch {
             longitude: result.pad.longitude,
             latitude: result.pad.latitude,
             timezone_name: result.pad.location.timezone_name,
-            isWebcastLive: result.webcast_live ?? false
+            isWebcastLive: result.webcast_live ?? false,
+            boosterReturns: result.rocket.hasReturningBooster
         )
     }
 
@@ -55,6 +56,8 @@ extension Launch {
         location = other.location
         timezone_name = other.timezone_name
         isWebcastLive = other.isWebcastLive
+        // Launch Library itself, the fallback, does not say it in its list.
+        boosterReturns = other.boosterReturns ?? boosterReturns
     }
 
     /// Forecasts reach ten days ahead.
@@ -64,6 +67,12 @@ extension Launch {
     func needsWeather(within period: TimeInterval = Launch.forecastPeriod, now: Date = .now) -> Bool {
         guard schedule.hasTime, net < now.addingTimeInterval(period) else { return false }
         return weather == nil || net > now.addingTimeInterval(-60 * 60)
+    }
+}
+
+extension LaunchResultCollection.Result.Rocket {
+    var hasReturningBooster: Bool? {
+        launcher_stage?.contains { $0.landing?.attempt != false && $0.landing?.type?.abbrev == "RTLS" }
     }
 }
 
