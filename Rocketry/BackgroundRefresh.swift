@@ -30,8 +30,12 @@ enum BackgroundRefresh {
         do {
             // There is little time in the background, so the weather waits until the app is opened.
             let context = RocketryApp.container.mainContext
-            try LaunchResultCollection.store(try await LaunchResultCollection.fetchResults(), in: context, canDelete: false)
-            await LaunchReminders.shared.sync(with: try context.fetch(FetchDescriptor<Launch>()))
+            let collection = try await LaunchResultCollection.fetchResults()
+            // A launch that is still open on screen can't be deleted, but a withdrawn one loses its reminder now.
+            try LaunchResultCollection.store(collection, in: context, canDelete: false)
+            let launches = try context.fetch(FetchDescriptor<Launch>())
+            let outdated = Set(collection.outdated(among: launches).map(\.code))
+            await LaunchReminders.shared.sync(with: launches.filter { !outdated.contains($0.code) })
             WidgetCenter.shared.reloadAllTimelines()
             return true
         } catch {

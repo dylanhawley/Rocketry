@@ -225,6 +225,9 @@ final class LaunchStoreTests: XCTestCase {
         ])
         try store([launchJSON(id: "kept", net: "2026-12-26T00:00:00Z")], canDelete: false)
         XCTAssertEqual(try codes().count, 4)
+        let latest = try LaunchResultCollection.decode(page([launchJSON(id: "kept", net: "2026-12-26T00:00:00Z")]))
+        let outdated = latest.outdated(among: try container.mainContext.fetch(FetchDescriptor<Launch>()), now: now)
+        XCTAssertEqual(Set(outdated.map(\.code)), ["old", "withdrawn"])
 
         try store([launchJSON(id: "kept", net: "2026-12-26T00:00:00Z")])
         XCTAssertEqual(try codes(), ["kept", "beyond the page"])
