@@ -10,12 +10,32 @@ import (
 	_ "time/tzdata" // The container may have no time zone files.
 )
 
-// minMove is the smallest move of a launch that is worth a notification.
-const minMove = 15 * time.Minute
+const (
+	// minMove is the smallest move of a launch that is worth a notification.
+	minMove = 15 * time.Minute
+	// pushLife is how long Apple keeps trying to reach a phone that is offline.
+	pushLife = 12 * time.Hour
+	// maxPushLife is the longest that Apple stores a notification.
+	maxPushLife = 30 * 24 * time.Hour
+)
 
 // Push is one notification.
 type Push struct {
 	LaunchID, Title, Body string
+	// Expires is when Apple stops trying to deliver it.
+	Expires time.Time
+}
+
+// expiry keeps news about a launch until it launches, because the phone's own reminder depends on it.
+func expiry(net, now time.Time) time.Time {
+	expires := now.Add(pushLife)
+	if net.After(expires) {
+		expires = net
+	}
+	if last := now.Add(maxPushLife); expires.After(last) {
+		expires = last
+	}
+	return expires
 }
 
 var (
@@ -103,7 +123,7 @@ func news(f Follow, launch *Launch, now time.Time) (News, *Push, error) {
 		if !found {
 			mission, vehicle = f.Name, "This launch"
 		}
-		return f.Told, &Push{f.LaunchID, title(mission), vehicle + " was removed from the launch schedule."}, nil
+		return f.Told, &Push{f.LaunchID, title(mission), vehicle + " was removed from the launch schedule.", expiry(f.Told.Net, now)}, nil
 	}
 
 	current, err := newsOf(*launch)
@@ -143,7 +163,7 @@ func news(f Follow, launch *Launch, now time.Time) (News, *Push, error) {
 	if len(parts) == 0 {
 		return told, nil, nil
 	}
-	return told, &Push{launch.ID, title(launch.missionName()), strings.Join(parts, " ")}, nil
+	return told, &Push{launch.ID, title(launch.missionName()), strings.Join(parts, " "), expiry(current.Net, now)}, nil
 }
 
 func resultText(status string) string {

@@ -24,8 +24,6 @@ import (
 const (
 	// Apple wants a provider token to be used for at least 20 minutes and at most an hour.
 	providerTokenAge = 45 * time.Minute
-	// pushLife is how long Apple keeps trying to reach a phone that is off.
-	pushLife = 12 * time.Hour
 )
 
 // APNs sends notifications through Apple's push service.
@@ -103,7 +101,7 @@ func (a *APNs) Send(ctx context.Context, token string, push Push, now time.Time)
 	request.Header.Set("apns-topic", a.topic)
 	request.Header.Set("apns-push-type", "alert")
 	request.Header.Set("apns-priority", "10")
-	request.Header.Set("apns-expiration", strconv.FormatInt(now.Add(pushLife).Unix(), 10))
+	request.Header.Set("apns-expiration", strconv.FormatInt(push.Expires.Unix(), 10))
 	// Newer news about a launch takes the place of older news.
 	request.Header.Set("apns-collapse-id", push.LaunchID)
 
