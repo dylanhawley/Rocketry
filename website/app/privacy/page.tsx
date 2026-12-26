@@ -10,7 +10,7 @@ export default function PrivacyPolicy() {
       <p>
         There are no accounts, no ads, no analytics and no tracking, in the app or on this website.{" "}
         {isInPrivacyPolicy("1.2.0")
-          ? "If you turn on a reminder, our server keeps the little it needs to alert you when that launch changes. It does not know who you are."
+          ? "If you turn on a reminder, our server keeps the little it needs to alert you when that launch changes. It does not know who you are, unless you send feedback with your email address."
           : "Rocketry does not collect any personal information."}
       </p>
 
@@ -25,8 +25,9 @@ export default function PrivacyPolicy() {
         <p>
           The app asks for your approximate location only if you choose launches &quot;Near You&quot;. If you also want
           alerts about launches near you when you travel, you can allow location Always. Your device then notices when
-          you move to another area, even while the app is closed. Your device uses your location to work out which launches you could see, and keeps it until you choose something else. It is not sent to
-          our server. Apple receives it to provide the forecast where you are.
+          you move to another area, even while the app is closed. Your device uses your location to work out which
+          launches you could see, and keeps it until you choose something else. It is not sent to our server. Apple
+          receives it to provide the forecast where you are.
         </p>
       ) : (
         <p>The app does not ask for your location. Forecasts and maps are for the launch sites.</p>
@@ -53,6 +54,19 @@ export default function PrivacyPolicy() {
         </>
       )}
 
+      {isInPrivacyPolicy("1.2.0") && (
+        <>
+          <h2>If you send feedback</h2>
+          <p>
+            When you send feedback from the app, our server receives your message, your email address if you give one,
+            and your app version, iOS version and device model unless you leave them out. It emails them to
+            Rocketry&apos;s developer, through Google&apos;s Gmail, and then deletes them. They are used only to improve
+            Rocketry and to reply to you. To prevent abuse, the server also remembers your IP address for about a day,
+            in memory only.
+          </p>
+        </>
+      )}
+
       <h2>Services the app connects to</h2>
       <p>
         To show launches, the app requests data directly from the services below. Like any server on the internet, they
@@ -62,7 +76,7 @@ export default function PrivacyPolicy() {
       <ul>
         {isInPrivacyPolicy("1.2.0") && (
           <li>
-            Rocketry&apos;s own server provides launch schedules and mission details. Except for launch alerts, it keeps no record of who asked.{" "}
+            Rocketry&apos;s own server provides launch schedules and mission details. Except for launch alerts and feedback, it keeps no record of who asked.{" "}
             <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a> carries the connection to it.
           </li>
         )}
