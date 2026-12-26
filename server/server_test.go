@@ -124,6 +124,15 @@ func TestNextPoll(t *testing.T) {
 	}
 }
 
+func TestRetriesSoonerAfterFailure(t *testing.T) {
+	store := newStore(t)
+	store.RecordRequest(now)
+	next, err := (&Poller{store: store, failed: true}).nextPoll(now)
+	if err != nil || next.Sub(now) != retryInterval {
+		t.Errorf("next in %s, error %v", next.Sub(now), err)
+	}
+}
+
 func TestBudgetIsNeverExceeded(t *testing.T) {
 	store := newStore(t)
 	for i := range hourlyBudget {

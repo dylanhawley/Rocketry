@@ -2,7 +2,7 @@
 
 Keeps a copy of upcoming launches from [Launch Library 2](https://ll.thespacedevs.com/docs/) and serves it to the app, so that phones don't use up its limit of 15 requests an hour.
 
-One request downloads the last 7 days' launches and the next ones, up to 100, with their webcasts, timelines and photos. It runs every 10 minutes, or every 5 within an hour of a launch, and never more than 14 times an hour. Changes to a launch's time, status or webcast, and withdrawn launches, are recorded in the `changes` table for the notifications to come.
+One request downloads the last 7 days' launches and the next ones, up to 100, with their webcasts, timelines and photos. It runs every 10 minutes, or every 5 within an hour of a launch, and never more than 14 times an hour. A failed download is tried again after 2 minutes. Changes to a launch's time, status or webcast, and withdrawn launches, are recorded in the `changes` table for the notifications to come.
 
 | Endpoint | Answer |
 | --- | --- |

@@ -16,6 +16,8 @@ const (
 	// closeInterval applies within an hour of a launch. It makes 12 requests an hour.
 	closeInterval = 5 * time.Minute
 	closePeriod   = time.Hour
+	// retryInterval applies after a failure, such as a network that is not up yet when the server starts.
+	retryInterval = 2 * time.Minute
 	// hourlyBudget stays below the 15 requests an hour that Launch Library allows without a key.
 	hourlyBudget = 14
 
@@ -33,6 +35,8 @@ type Poller struct {
 	client  *http.Client
 	baseURL string
 	token   string
+	// failed is whether the last download failed.
+	failed bool
 }
 
 // Run polls until the context ends.
@@ -57,6 +61,7 @@ func (p *Poller) Run(ctx context.Context) {
 		if ctx.Err() != nil {
 			return
 		}
+		p.failed = err != nil
 		if limited, ok := err.(rateLimited); ok {
 			notBefore = time.Now().Add(limited.wait)
 		}
@@ -79,7 +84,11 @@ func (p *Poller) nextPoll(now time.Time) (time.Time, error) {
 	if err != nil {
 		return time.Time{}, err
 	}
-	next := requests[len(requests)-1].Add(interval(launches, now))
+	wait := interval(launches, now)
+	if p.failed {
+		wait = retryInterval
+	}
+	next := requests[len(requests)-1].Add(wait)
 	if len(requests) >= hourlyBudget {
 		free := requests[len(requests)-hourlyBudget].Add(time.Hour + time.Second)
 		if free.After(next) {
