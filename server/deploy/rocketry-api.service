@@ -1,0 +1,23 @@
+[Unit]
+Description=Rocketry API
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=rocketry
+Environment=ROCKETRY_DB=/var/lib/rocketry/rocketry.db
+Environment=ROCKETRY_ADDR=:8080
+# Optional secrets, such as LL2_TOKEN. Not in the repository.
+EnvironmentFile=-/etc/rocketry-api.env
+ExecStart=/usr/local/bin/rocketry-api
+StateDirectory=rocketry
+StateDirectoryMode=0750
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
