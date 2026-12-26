@@ -278,6 +278,17 @@ final class LaunchScheduleTests: XCTestCase {
         XCTAssertNil(LaunchReminders.fireDate(for: schedule("2026-12-31T00:10:00Z", .minute), now: now))
     }
 
+    func testReminderKeepsItsMomentInAnotherTimeZone() {
+        let original = NSTimeZone.default
+        defer { NSTimeZone.default = original }
+        let date = Date(timeIntervalSince1970: (Date.now.timeIntervalSince1970 + 5 * 3600).rounded())
+        NSTimeZone.default = newYork
+        let trigger = LaunchReminders.trigger(at: date)
+        NSTimeZone.default = TimeZone(identifier: "America/Los_Angeles")!
+        XCTAssertEqual(trigger.dateComponents.timeZone, .gmt)
+        XCTAssertEqual(trigger.nextTriggerDate(), date)
+    }
+
     func testReminderIsOfferedWhileItCanStillNotify() {
         let now = ISO8601DateFormatter().date(from: "2026-12-31T00:00:00Z")!
         XCTAssertTrue(LaunchReminders.canRemind(for: schedule("2027-01-01T02:30:00Z", .minute), now: now))
