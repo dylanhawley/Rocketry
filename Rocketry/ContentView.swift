@@ -36,19 +36,27 @@ struct ContentView: View {
                 refreshError: refreshError,
                 changeFilter: { showingFilter = true }
             )
-            .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search Launches")
+            // At the bottom of the screen on iPhone, like in Apple Weather.
+            .searchable(text: $searchText, placement: .toolbar, prompt: "Search Launches")
             .navigationTitle("Launches")
+            // Always says what the list is limited to, so that a short list doesn't look like missing launches.
+            .navigationSubtitle(listFilter.text)
             .navigationBarTitleDisplayMode(.large)
             .background(LargeTitleExpander())
             .refreshable { await refresh(minimumInterval: 60) }
             .preferredColorScheme(.dark)
             .scrollIndicators(.never)
             .toolbar {
+                // The subtitle's own text is tiny under the large title.
+                ToolbarItem(placement: .largeSubtitle) {
+                    Text(listFilter.text)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
-                        Button { showingFilter = true } label: {
-                            Label("Show Launches", systemImage: "line.3.horizontal.decrease")
-                        }
                         Picker(selection: $usePadTimeZone, label: Text("Select Timezone")) {
                             Text("System Timezone").tag(false)
                             Text("Launch Pad Timezone").tag(true)
@@ -61,6 +69,16 @@ struct ContentView: View {
                     }
                     .foregroundStyle(Color.white)
                 }
+                ToolbarItem(placement: .bottomBar) {
+                    Button { showingFilter = true } label: {
+                        Label("Show Launches", systemImage: "line.3.horizontal.decrease")
+                    }
+                    .tint(listFilter.showsEverything ? .white : .accentColor)
+                    // The bar leaves out an accessibility value.
+                    .accessibilityLabel("Show Launches, \(listFilter.text)")
+                }
+                ToolbarSpacer(.fixed, placement: .bottomBar)
+                DefaultToolbarItem(kind: .search, placement: .bottomBar)
             }
         }
         .requestsReview(afterClosing: path.last, isSearching: !searchText.isEmpty)
@@ -130,10 +148,7 @@ struct ContentView: View {
     }
 }
 
-/// Shows the large title from the start.
-///
-/// With an always visible search field, the navigation bar first appears with its title collapsed,
-/// and the list jumps when the title expands later, such as after closing a launch.
+/// Keeps the title large after closing a launch, when it would otherwise stay collapsed above a list at its top.
 private struct LargeTitleExpander: UIViewControllerRepresentable {
     final class Controller: UIViewController {
         override func viewIsAppearing(_ animated: Bool) {
