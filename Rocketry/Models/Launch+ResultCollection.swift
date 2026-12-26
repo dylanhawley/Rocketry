@@ -32,7 +32,8 @@ extension Launch {
             country_code: result.pad.country?.alpha_3_code ?? "",
             longitude: result.pad.longitude,
             latitude: result.pad.latitude,
-            timezone_name: result.pad.location.timezone_name
+            timezone_name: result.pad.location.timezone_name,
+            isWebcastLive: result.webcast_live ?? false
         )
     }
 
@@ -53,6 +54,7 @@ extension Launch {
         country_code = other.country_code
         location = other.location
         timezone_name = other.timezone_name
+        isWebcastLive = other.isWebcastLive
     }
 
     /// Forecasts reach ten days ahead. Launches that already happened keep the weather they had.

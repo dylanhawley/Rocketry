@@ -57,6 +57,7 @@ struct LaunchResultCollection: Decodable {
         let rocket: Rocket
         let mission: Mission?
         let pad: Pad
+        let webcast_live: Bool?
 
         struct Status: Decodable {
             let abbrev: String

@@ -30,7 +30,7 @@
 		A967704B2CFE6EA600791EBE /* MissionDetailsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A967704A2CFE6EA600791EBE /* MissionDetailsView.swift */; };
 		A967704D2D02A14D00791EBE /* LaunchDetailed.swift in Sources */ = {isa = PBXBuildFile; fileRef = A967704C2D02A14D00791EBE /* LaunchDetailed.swift */; };
 		A967704E2D02A14D00791EBE /* LaunchDetailed.swift in Sources */ = {isa = PBXBuildFile; fileRef = A967704C2D02A14D00791EBE /* LaunchDetailed.swift */; };
-		A967712A2D07F72A00791EBE /* LivestreamView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A96771292D07F72A00791EBE /* LivestreamView.swift */; };
+		A967712A2D07F72A00791EBE /* WatchButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = A96771292D07F72A00791EBE /* WatchButton.swift */; };
 		A96CAC8B2C3751DF001AC10B /* Launch.swift in Sources */ = {isa = PBXBuildFile; fileRef = A96CAC8A2C3751DF001AC10B /* Launch.swift */; };
 		A9A70BF02D111E440084511C /* GoodToWatchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9A70BEF2D111E440084511C /* GoodToWatchView.swift */; };
 		A9A70BF62D1E60670084511C /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9A70BF52D1E60670084511C /* SettingsView.swift */; };
@@ -71,6 +71,11 @@
 		C0DE00000000000000000104 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000103 /* PrivacyInfo.xcprivacy */; };
 		A957710B2EF0000000C2C7F3 /* SkyTint.swift in Sources */ = {isa = PBXBuildFile; fileRef = A957710A2EF0000000C2C7F3 /* SkyTint.swift */; };
 		A957710C2EF0000000C2C7F3 /* SkyTint.swift in Sources */ = {isa = PBXBuildFile; fileRef = A957710A2EF0000000C2C7F3 /* SkyTint.swift */; };
+		C0DE00000000000000000A01 /* MissionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000A00 /* MissionView.swift */; };
+		C0DE00000000000000000A03 /* LiveLaunchRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000A02 /* LiveLaunchRow.swift */; };
+		C0DE00000000000000000A05 /* LaunchPhoto.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000A04 /* LaunchPhoto.swift */; };
+		C0DE00000000000000000A07 /* WebcastPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000A06 /* WebcastPlayer.swift */; };
+		C0DE00000000000000000A09 /* LaunchDetails.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000A08 /* LaunchDetails.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -122,7 +127,7 @@
 		A96770462CF7D92B00791EBE /* WeatherAnimationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherAnimationView.swift; sourceTree = "<group>"; };
 		A967704A2CFE6EA600791EBE /* MissionDetailsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MissionDetailsView.swift; sourceTree = "<group>"; };
 		A967704C2D02A14D00791EBE /* LaunchDetailed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchDetailed.swift; sourceTree = "<group>"; };
-		A96771292D07F72A00791EBE /* LivestreamView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivestreamView.swift; sourceTree = "<group>"; };
+		A96771292D07F72A00791EBE /* WatchButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchButton.swift; sourceTree = "<group>"; };
 		A96CAC8A2C3751DF001AC10B /* Launch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Launch.swift; sourceTree = "<group>"; };
 		A9A70BEF2D111E440084511C /* GoodToWatchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoodToWatchView.swift; sourceTree = "<group>"; };
 		A9A70BF52D1E60670084511C /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
@@ -159,6 +164,11 @@
 		C0DE00000000000000000101 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		C0DE00000000000000000103 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A957710A2EF0000000C2C7F3 /* SkyTint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkyTint.swift; sourceTree = "<group>"; };
+		C0DE00000000000000000A00 /* MissionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MissionView.swift; sourceTree = "<group>"; };
+		C0DE00000000000000000A02 /* LiveLaunchRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveLaunchRow.swift; sourceTree = "<group>"; };
+		C0DE00000000000000000A04 /* LaunchPhoto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchPhoto.swift; sourceTree = "<group>"; };
+		C0DE00000000000000000A06 /* WebcastPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebcastPlayer.swift; sourceTree = "<group>"; };
+		C0DE00000000000000000A08 /* LaunchDetails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchDetails.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -216,7 +226,11 @@
 				A935DA642CE814B2006C8224 /* PadMapView.swift */,
 				A96770422CF6D05A00791EBE /* ConditionsView.swift */,
 				A967704A2CFE6EA600791EBE /* MissionDetailsView.swift */,
-				A96771292D07F72A00791EBE /* LivestreamView.swift */,
+				A96771292D07F72A00791EBE /* WatchButton.swift */,
+				C0DE00000000000000000A06 /* WebcastPlayer.swift */,
+				C0DE00000000000000000A04 /* LaunchPhoto.swift */,
+				C0DE00000000000000000A02 /* LiveLaunchRow.swift */,
+				C0DE00000000000000000A00 /* MissionView.swift */,
 				A9A70BEF2D111E440084511C /* GoodToWatchView.swift */,
 				C0DE0000000000000000000A /* ReminderButton.swift */,
 				A9A70BF52D1E60670084511C /* SettingsView.swift */,
@@ -235,6 +249,7 @@
 				A92D4B3D2C40A38F00DA7E2C /* Launch+ResultCollection.swift */,
 				A935DA4B2CDAA9D1006C8224 /* WeatherModel.swift */,
 				A967704C2D02A14D00791EBE /* LaunchDetailed.swift */,
+				C0DE00000000000000000A08 /* LaunchDetails.swift */,
 				A9A70BFD2D21BF340084511C /* ViewingPreferences.swift */,
 				C0DE00000000000000000007 /* Countdown.swift */,
 				C0DE00000000000000000004 /* LaunchSchedule.swift */,
@@ -460,7 +475,12 @@
 				A935DA4C2CDAA9D1006C8224 /* WeatherModel.swift in Sources */,
 				A9A70C062D23B2960084511C /* AboutView.swift in Sources */,
 				A95762932CCDF8CA00C2C7F3 /* Star.swift in Sources */,
-				A967712A2D07F72A00791EBE /* LivestreamView.swift in Sources */,
+				A967712A2D07F72A00791EBE /* WatchButton.swift in Sources */,
+				C0DE00000000000000000A09 /* LaunchDetails.swift in Sources */,
+				C0DE00000000000000000A07 /* WebcastPlayer.swift in Sources */,
+				C0DE00000000000000000A05 /* LaunchPhoto.swift in Sources */,
+				C0DE00000000000000000A03 /* LiveLaunchRow.swift in Sources */,
+				C0DE00000000000000000A01 /* MissionView.swift in Sources */,
 				A9A70BFE2D21BF340084511C /* ViewingPreferences.swift in Sources */,
 				A9F2F57C2C7D9C45007A4A11 /* LaunchRow.swift in Sources */,
 				A96CAC8B2C3751DF001AC10B /* Launch.swift in Sources */,
@@ -669,7 +689,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Rocketry/Rocketry.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_ASSET_PATHS = "\"Rocketry/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -706,7 +726,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Rocketry/Rocketry.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_ASSET_PATHS = "\"Rocketry/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -743,7 +763,7 @@
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
 				CODE_SIGN_ENTITLEMENTS = "Rocketry Widget/Rocketry Widget.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Rocketry Widget/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Rocketry Widget";
@@ -775,7 +795,7 @@
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
 				CODE_SIGN_ENTITLEMENTS = "Rocketry Widget/Rocketry Widget.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Rocketry Widget/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Rocketry Widget";
@@ -805,7 +825,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.0;
@@ -824,7 +844,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.0;

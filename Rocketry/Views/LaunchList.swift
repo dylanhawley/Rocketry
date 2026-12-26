@@ -12,6 +12,9 @@ struct LaunchList: View {
     @Query private var futureLaunches: [Launch]
     @Query private var pastLaunches: [Launch]
     @Namespace private var namespace
+    @State private var playing: PlayingWebcast?
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.modelContext) private var modelContext
 
     private let searchText: String
     private let onlyUSLaunches: Bool
@@ -49,10 +52,13 @@ struct LaunchList: View {
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
             }
-            ForEach(futureLaunches) { row(for: $0) }
+            if let liveLaunch, let webcast = LaunchDetails.shared[liveLaunch]?.featuredVideo {
+                liveRow(for: liveLaunch, webcast: webcast)
+            }
+            ForEach(futureLaunches.filter { $0 != liveLaunch }) { row(for: $0) }
             if !pastLaunches.isEmpty {
                 Section("Past Launches") {
-                    ForEach(pastLaunches) { row(for: $0) }
+                    ForEach(pastLaunches.filter { $0 != liveLaunch }) { row(for: $0) }
                 }
             }
             if !isEmpty {
@@ -74,10 +80,50 @@ struct LaunchList: View {
         .listStyle(.plain)
         .animation(.default, value: futureLaunches)
         .animation(.default, value: pastLaunches)
+        .animation(.default, value: liveLaunch)
+        .missionView(for: $playing)
+        .task(id: [scenePhase == .active, onlyUSLaunches]) { await followWebcasts() }
+    }
+
+    /// The launch whose webcast is on air, which goes to the top of the list.
+    private var liveLaunch: Launch? {
+        (futureLaunches + pastLaunches).first { launch in
+            launch.mayBeLive() && LaunchDetails.shared[launch]?.featuredVideo?.isLive == true
+        }
+    }
+
+    /// Checks the launch that is about to happen for a webcast, for as long as the list is in use.
+    private func followWebcasts() async {
+        guard scenePhase == .active else { return }
+        while !Task.isCancelled {
+            let now = Date.now
+            let nearby = FetchDescriptor(predicate: Launch.predicate(
+                searchText: "", onlyUSLaunches: onlyUSLaunches,
+                startDate: now.addingTimeInterval(-12 * 60 * 60), endDate: now.addingTimeInterval(12 * 60 * 60)))
+            if let launches = try? modelContext.fetch(nearby), let launch = Launch.liveCandidate(among: launches) {
+                await LaunchDetails.shared.load(launch)
+            }
+            // Details that are still fresh are not downloaded again.
+            try? await Task.sleep(for: .seconds(15))
+        }
+    }
+
+    private func liveRow(for launch: Launch, webcast: LaunchDetailed.VidURL) -> some View {
+        styled(LiveLaunchRow(launch: launch), for: launch)
+            .overlay(alignment: .bottomTrailing) {
+                WatchButton(launch: launch, webcast: webcast, playing: $playing, isCompact: true)
+                    .padding(.trailing, 14)
+                    .padding(.bottom, 16)
+            }
     }
 
     private func row(for launch: Launch) -> some View {
-        LaunchRow(launch: launch)
+        styled(LaunchRow(launch: launch), for: launch)
+    }
+
+    /// Lays out a row and links it to the launch's page.
+    private func styled(_ row: some View, for launch: Launch) -> some View {
+        row
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
             // The default insets differ between iOS versions. These leave 10 points between launches.

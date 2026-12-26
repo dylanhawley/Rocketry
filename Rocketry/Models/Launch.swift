@@ -29,6 +29,8 @@ class Launch {
     var location: Location
     var timezone_name: String
     var weather: WeatherModel?
+    /// Whether a webcast was on air when the launches were last downloaded.
+    var isWebcastLive: Bool = false
 
     /// Creates a new launch from the specified values.
     init(
@@ -52,7 +54,8 @@ class Launch {
         longitude: Double,
         latitude: Double,
         timezone_name: String,
-        weather: WeatherModel? = nil
+        weather: WeatherModel? = nil,
+        isWebcastLive: Bool = false
     ) {
         self.code = code
         self.url = url
@@ -71,6 +74,7 @@ class Launch {
         self.location = Location(name: pad, locality: pad_locality, longitude: longitude, latitude: latitude, details: pad_details)
         self.timezone_name = timezone_name
         self.weather = weather
+        self.isWebcastLive = isWebcastLive
     }
 }
 
