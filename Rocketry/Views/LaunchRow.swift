@@ -9,6 +9,8 @@ import SwiftUI
 
 struct LaunchRow: View {
     var launch: Launch
+    /// Overrides whether the launch has a reminder, for the guide.
+    var isReminderOn: Bool?
     @AppStorage("usePadTimeZone") private var usePadTimeZone: Bool = false
     private let viewingPreferences = ViewingPreferences()
 
@@ -20,7 +22,7 @@ struct LaunchRow: View {
                     .shadow(color: .black.opacity(0.7), radius: 2)
                     .minimumScaleFactor(0.8)
                 Spacer()
-                ReminderBell(launch: launch)
+                ReminderBell(launch: launch, isOn: isReminderOn)
                 if viewingPreferences.isGoodToWatch(launch.weather) {
                     Image(systemName: "eye.fill")
                         .imageScale(.small)

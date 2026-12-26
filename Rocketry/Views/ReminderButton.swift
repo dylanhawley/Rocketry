@@ -52,9 +52,11 @@ struct ReminderSwipeButton: View {
 /// A bell on the row of an upcoming launch that has a reminder.
 struct ReminderBell: View {
     let launch: Launch
+    /// Overrides whether the launch has a reminder, for the guide.
+    var isOn: Bool?
 
     var body: some View {
-        if launch.net > .now, LaunchReminders.shared.isOn(for: launch) {
+        if launch.net > .now, isOn ?? LaunchReminders.shared.isOn(for: launch) {
             Image(systemName: "bell.fill")
                 .imageScale(.small)
                 .shadow(color: .black.opacity(0.7), radius: 2)

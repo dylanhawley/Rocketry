@@ -328,6 +328,28 @@ final class ViewingThresholdsTests: XCTestCase {
     }
 }
 
+@MainActor
+final class GuideTests: XCTestCase {
+    /// The guide's cloud slider has to be the only thing that decides whether its launches get an eye.
+    func testOnlyCloudsDecideAboutTheSampleLaunches() throws {
+        let clear = try XCTUnwrap(GuideSample.clear.weather)
+        let cloudy = try XCTUnwrap(GuideSample.cloudy.weather)
+        func allows(_ weather: WeatherModel, maxCloudCover: Double) -> Bool {
+            // The strictest visibility and rain limits that Settings offers.
+            ViewingThresholds(maxCloudCover: maxCloudCover, minVisibility: 25, maxPrecipitationChance: 0)
+                .allows(cloudCover: weather.cloudCover, visibility: weather.visibility, precipitationChance: weather.precipitationChance)
+        }
+        XCTAssertTrue(allows(clear, maxCloudCover: 25))
+        XCTAssertFalse(allows(cloudy, maxCloudCover: 25))
+        XCTAssertTrue(allows(cloudy, maxCloudCover: 50))
+        XCTAssertFalse(allows(clear, maxCloudCover: 0))
+    }
+
+    func testSampleLaunchesCanHaveAReminder() {
+        XCTAssertTrue(LaunchReminders.canRemind(for: GuideSample.clear.schedule))
+    }
+}
+
 final class SolarDayTests: XCTestCase {
     private func solarDay(_ date: String, latitude: Double, longitude: Double, timeZone: String) -> SolarDay {
         SolarDay(
