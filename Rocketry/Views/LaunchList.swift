@@ -74,7 +74,7 @@ struct LaunchList: View {
                     // Otherwise a tap anywhere in the row presses its buttons.
                     .buttonStyle(.borderless)
                     // Its own height is the least, so that large text is not cut off.
-                    .frame(maxWidth: .infinity, minHeight: listHeight * 0.8)
+                    .frame(maxWidth: .infinity, minHeight: listHeight * 0.58)
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
             }
@@ -101,7 +101,8 @@ struct LaunchList: View {
                 .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         }
         .listStyle(.plain)
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { listHeight = $0 }
+        // Measured from the top of the screen, because the area below the bar shrinks while refreshing.
+        .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.top } action: { listHeight = $0 }
         .animation(.default, value: futureLaunches)
         .animation(.default, value: pastLaunches)
         .animation(.default, value: liveLaunch)
