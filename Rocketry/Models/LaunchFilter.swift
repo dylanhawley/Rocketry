@@ -86,20 +86,6 @@ extension LaunchFilter: RawRepresentable {
     }
 }
 
-/// The rare launches that the user wants to hear about wherever they are, whatever the forecast.
-struct SpecialLaunches: Equatable, Sendable {
-    var starship = false
-    /// Falcon Heavy, when its side boosters land back at the launch site.
-    var falconHeavyReturns = false
-
-    var isEmpty: Bool { !starship && !falconHeavyReturns }
-
-    func contains(_ launch: Launch) -> Bool {
-        (starship && launch.vehicle.hasPrefix("Starship"))
-            || (falconHeavyReturns && launch.vehicle.hasPrefix("Falcon Heavy") && launch.boosterReturns == true)
-    }
-}
-
 /// Decides whether launches pass a filter, with everything that the answer depends on.
 struct LaunchMatcher: Equatable {
     var filter: LaunchFilter

@@ -80,9 +80,12 @@
 		C0DE00000000000000000A07 /* WebcastPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000A06 /* WebcastPlayer.swift */; };
 		C0DE00000000000000000A09 /* LaunchDetails.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000A08 /* LaunchDetails.swift */; };
 		C0DE00000000000000000C01 /* LaunchFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000C00 /* LaunchFilter.swift */; };
+		C0DE00000000000000000E01 /* AlertProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000E00 /* AlertProfile.swift */; };
 		C0DE00000000000000000C02 /* LaunchFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000C00 /* LaunchFilter.swift */; };
+		C0DE00000000000000000E02 /* AlertProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000E00 /* AlertProfile.swift */; };
 		C0DE00000000000000000C04 /* UserLocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000C03 /* UserLocation.swift */; };
 		C0DE00000000000000000C06 /* LaunchFilterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000C05 /* LaunchFilterView.swift */; };
+		C0DE00000000000000000E06 /* AlertEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000E05 /* AlertEditorView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -180,8 +183,10 @@
 		C0DE00000000000000000A06 /* WebcastPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebcastPlayer.swift; sourceTree = "<group>"; };
 		C0DE00000000000000000A08 /* LaunchDetails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchDetails.swift; sourceTree = "<group>"; };
 		C0DE00000000000000000C00 /* LaunchFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchFilter.swift; sourceTree = "<group>"; };
+		C0DE00000000000000000E00 /* AlertProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertProfile.swift; sourceTree = "<group>"; };
 		C0DE00000000000000000C03 /* UserLocation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserLocation.swift; sourceTree = "<group>"; };
 		C0DE00000000000000000C05 /* LaunchFilterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchFilterView.swift; sourceTree = "<group>"; };
+		C0DE00000000000000000E05 /* AlertEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertEditorView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -248,6 +253,7 @@
 				C0DE0000000000000000000A /* ReminderButton.swift */,
 				A9A70BF52D1E60670084511C /* SettingsView.swift */,
 				C0DE00000000000000000C05 /* LaunchFilterView.swift */,
+				C0DE00000000000000000E05 /* AlertEditorView.swift */,
 				C0DE00000000000000000B00 /* GuideView.swift */,
 				A9A70C052D23B2960084511C /* AboutView.swift */,
 				A9A70C072D23CB100084511C /* AcknowledgementsView.swift */,
@@ -270,6 +276,7 @@
 				C0DE00000000000000000004 /* LaunchSchedule.swift */,
 				C0DE00000000000000000001 /* AppSettings.swift */,
 				C0DE00000000000000000C00 /* LaunchFilter.swift */,
+				C0DE00000000000000000E00 /* AlertProfile.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -492,8 +499,10 @@
 				C0DE00000000000000000005 /* LaunchSchedule.swift in Sources */,
 				C0DE00000000000000000002 /* AppSettings.swift in Sources */,
 				C0DE00000000000000000C06 /* LaunchFilterView.swift in Sources */,
+				C0DE00000000000000000E06 /* AlertEditorView.swift in Sources */,
 				C0DE00000000000000000C04 /* UserLocation.swift in Sources */,
 				C0DE00000000000000000C01 /* LaunchFilter.swift in Sources */,
+				C0DE00000000000000000E01 /* AlertProfile.swift in Sources */,
 				A9F2F57A2C7D98EE007A4A11 /* ModelContainerPreviews.swift in Sources */,
 				A957629D2CCDFA1300C2C7F3 /* MeteorShower.swift in Sources */,
 				A935DA4C2CDAA9D1006C8224 /* WeatherModel.swift in Sources */,
@@ -543,6 +552,7 @@
 				C0DE00000000000000000006 /* LaunchSchedule.swift in Sources */,
 				C0DE00000000000000000003 /* AppSettings.swift in Sources */,
 				C0DE00000000000000000C02 /* LaunchFilter.swift in Sources */,
+				C0DE00000000000000000E02 /* AlertProfile.swift in Sources */,
 				A957627B2CC6CBC800C2C7F3 /* SkyView.swift in Sources */,
 				A957710C2EF0000000C2C7F3 /* SkyTint.swift in Sources */,
 				A95770022EF0000000C2C7F3 /* WeatherScene.swift in Sources */,

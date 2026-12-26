@@ -19,8 +19,7 @@ enum BackgroundRefresh {
 
     /// Asks iOS to run a refresh in an hour or later. It is only needed while there are reminders, or may be.
     static func schedule() {
-        guard !LaunchReminders.shared.codes.isEmpty || AppSettings.alertFilter != nil
-            || !AppSettings.specialLaunches.isEmpty else { return }
+        guard !LaunchReminders.shared.codes.isEmpty || !AppSettings.alertProfile.alerts.isEmpty else { return }
         let request = BGAppRefreshTaskRequest(identifier: identifier)
         request.earliestBeginDate = .now.addingTimeInterval(60 * 60)
         // This fails where background refresh is turned off, and then opening the app updates the reminders.
@@ -84,10 +83,11 @@ enum BackgroundRefresh {
     /// Loads the weather that decides about reminders soon. There is little time in the background,
     /// so all other weather waits until the app is opened.
     private static func updateForecasts(for launches: [Launch]) async {
-        guard let filter = AppSettings.alertFilter, filter.onlyGoodToWatch else { return }
-        let matcher = LaunchMatcher(filter: filter, thresholds: .current, viewpoint: AppSettings.viewpoint)
-        await LaunchResultCollection.updateWeather(for: launches.filter {
-            $0.net > .now && $0.needsWeather(within: LaunchReminders.headsUpPeriod) && matcher.isInArea($0)
+        let matchers = AppSettings.alertProfile.matchers(thresholds: .current, viewpoint: AppSettings.viewpoint)
+            .filter(\.alert.filter.onlyGoodToWatch)
+        await LaunchResultCollection.updateWeather(for: launches.filter { launch in
+            launch.net > .now && launch.needsWeather(within: LaunchReminders.headsUpPeriod)
+                && matchers.contains { $0.isCandidate(launch) }
         })
     }
 }

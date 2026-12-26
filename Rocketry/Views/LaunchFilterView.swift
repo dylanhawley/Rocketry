@@ -14,7 +14,7 @@ struct ListFilterView: View {
     var body: some View {
         NavigationStack {
             Form {
-                LaunchAreaSection(filter: Binding { filter } set: { filter = $0 ?? filter })
+                LaunchAreaSection(filter: $filter)
                 Section {
                     Toggle(isOn: $filter.onlyGoodToWatch) {
                         Label("Only Good to Watch", systemImage: "eye.fill")
@@ -36,54 +36,35 @@ struct ListFilterView: View {
     }
 }
 
-/// The page in Settings that chooses which launches get a reminder by themselves.
-struct AlertFilterView: View {
-    @Binding var filter: LaunchFilter?
-
-    var body: some View {
-        Form {
-            LaunchAreaSection(filter: $filter, allowsNone: true)
-        }
-        .navigationTitle("Every Launch")
-        .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
 /// The choice between launches near the user, in the United States, worldwide and in some places.
-private struct LaunchAreaSection: View {
-    /// `nil` stands for no launches.
-    @Binding var filter: LaunchFilter?
-    var allowsNone = false
+struct LaunchAreaSection: View {
+    @Binding var filter: LaunchFilter
+    var title: String?
 
     var body: some View {
         Section {
-            if allowsNone {
-                row("Off", symbol: "bell.slash.fill", isChosen: filter == nil) { filter = nil }
-            }
             row("Near You", detail: "Ones you could see from where you are", symbol: "location.fill", area: .nearYou)
             row("United States", symbol: "flag.fill", area: .unitedStates)
             row("Worldwide", symbol: "globe", area: .worldwide)
             NavigationLink {
-                PlacesView(filter: Binding { filter ?? LaunchFilter(area: .places) } set: { filter = $0 })
+                PlacesView(filter: $filter)
             } label: {
                 HStack {
-                    label("Places You Choose", detail: filter?.placesText, symbol: "mappin.and.ellipse")
+                    label("Places You Choose", detail: filter.placesText, symbol: "mappin.and.ellipse")
                     Spacer()
-                    if filter?.area == .places { checkmark }
+                    if filter.area == .places { checkmark }
                 }
             }
-            .accessibilityAddTraits(filter?.area == .places ? .isSelected : [])
+            .accessibilityAddTraits(filter.area == .places ? .isSelected : [])
+        } header: {
+            if let title { Text(title) }
         } footer: {
-            if filter?.area == .nearYou { LocationNote() }
+            if filter.area == .nearYou { LocationNote() }
         }
     }
 
     private func row(_ title: String, detail: String? = nil, symbol: String, area: LaunchFilter.Area) -> some View {
-        row(title, detail: detail, symbol: symbol, isChosen: filter?.area == area) {
-            var changed = filter ?? LaunchFilter()
-            changed.area = area
-            filter = changed
-        }
+        row(title, detail: detail, symbol: symbol, isChosen: filter.area == area) { filter.area = area }
     }
 
     private func row(

@@ -55,7 +55,7 @@ final class UserLocation: NSObject {
         }
     }
 
-    private static var alertsFollowUser: Bool { AppSettings.alertFilter?.area == .nearYou }
+    private static var alertsFollowUser: Bool { AppSettings.alertProfile.usesLocation }
 
     /// Has iOS tell the app about moves of roughly a mile or more, and start it for that if needed.
     ///

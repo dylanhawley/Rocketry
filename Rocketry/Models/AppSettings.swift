@@ -8,9 +8,9 @@ import Foundation
 /// Settings shared between the app and its widgets.
 enum AppSettings {
     static let listFilterKey = "listFilter"
-    static let alertFilterKey = "alertFilter"
-    static let alertStarshipKey = "alertStarship"
-    static let alertFalconHeavyKey = "alertFalconHeavyReturns"
+    static let alertProfileKey = "alertProfile"
+    /// Where build 12 and 13 kept their one choice for alerts.
+    private static let alertFilterKey = "alertFilter"
     private static let viewpointKey = "viewpoint"
     private static let onlyUSLaunchesKey = "onlyUSLaunches"
     static let lastRefreshKey = "lastRefresh"
@@ -27,20 +27,14 @@ enum AppSettings {
         return LaunchFilter(area: isWorldwide ? .worldwide : .unitedStates)
     }
 
-    /// Which launches get a reminder by themselves, or `nil` for none.
-    static var alertFilter: LaunchFilter? {
-        store.string(forKey: alertFilterKey).flatMap(LaunchFilter.init)
-    }
-
-    /// Which launches get a reminder in addition to those of `alertFilter`.
-    static var specialLaunches: SpecialLaunches {
-        SpecialLaunches(
-            starship: store.bool(forKey: alertStarshipKey), falconHeavyReturns: store.bool(forKey: alertFalconHeavyKey))
+    /// Which launches get a reminder by themselves.
+    static var alertProfile: AlertProfile {
+        store.string(forKey: alertProfileKey).flatMap(AlertProfile.init) ?? AlertProfile()
     }
 
     /// Whether anything depends on where the user is.
     static var usesLocation: Bool {
-        listFilter.area == .nearYou || alertFilter?.area == .nearYou
+        listFilter.area == .nearYou || alertProfile.usesLocation
     }
 
     /// Where the user was last, while something depends on it.
@@ -61,6 +55,12 @@ enum AppSettings {
         if store.string(forKey: listFilterKey) == nil, store.object(forKey: onlyUSLaunchesKey) as? Bool == false {
             store.set(LaunchFilter(area: .worldwide).rawValue, forKey: listFilterKey)
         }
+        if store.string(forKey: alertProfileKey) == nil,
+           let filter = store.string(forKey: alertFilterKey).flatMap(LaunchFilter.init) {
+            let alert = LaunchAlert(filter: filter, isEarly: filter.area == .nearYou && filter.onlyGoodToWatch)
+            store.set(AlertProfile(alerts: [alert]).rawValue, forKey: alertProfileKey)
+        }
+        store.removeObject(forKey: alertFilterKey)
     }
 
     static var lastRefresh: Date? {

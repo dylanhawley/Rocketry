@@ -17,9 +17,7 @@ struct ContentView: View {
     @State private var searchText: String = String()
     @AppStorage("usePadTimeZone") private var usePadTimeZone: Bool = false
     @AppStorage(AppSettings.listFilterKey, store: AppSettings.store) private var listFilter = AppSettings.listFilter
-    @AppStorage(AppSettings.alertFilterKey, store: AppSettings.store) private var alertFilter: LaunchFilter?
-    @AppStorage(AppSettings.alertStarshipKey, store: AppSettings.store) private var alertStarship = false
-    @AppStorage(AppSettings.alertFalconHeavyKey, store: AppSettings.store) private var alertFalconHeavy = false
+    @AppStorage(AppSettings.alertProfileKey, store: AppSettings.store) private var alertProfile = AlertProfile()
     private let userLocation = UserLocation.shared
     @State private var showingFilter = false
     @State private var showingSettings = false
@@ -84,9 +82,8 @@ struct ContentView: View {
             }
         }
         .onChange(of: listFilter) { WidgetCenter.shared.reloadAllTimelines() }
-        .onChange(of: [listFilter.area, alertFilter?.area]) { userLocation.update() }
-        .onChange(of: alertFilter) { Task { await LaunchReminders.shared.update() } }
-        .onChange(of: [alertStarship, alertFalconHeavy]) { Task { await LaunchReminders.shared.update() } }
+        .onChange(of: [listFilter.area == .nearYou, alertProfile.usesLocation]) { userLocation.update() }
+        .onChange(of: alertProfile) { Task { await LaunchReminders.shared.update() } }
         .sheet(isPresented: $showingFilter) { ListFilterView() }
         .sheet(isPresented: $showingSettings) {
             SettingsView()

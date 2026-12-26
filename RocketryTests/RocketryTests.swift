@@ -485,6 +485,14 @@ final class LaunchFilterTests: XCTestCase {
         LaunchMatcher(filter: filter, thresholds: ViewingThresholds(), viewpoint: viewpoint)
     }
 
+    private func alert(
+        rockets: Set<String> = [], onlyBoosterReturns: Bool = false, filter: LaunchFilter, from viewpoint: Viewpoint? = nil
+    ) -> AlertMatcher {
+        AlertMatcher(
+            alert: LaunchAlert(rockets: rockets, onlyBoosterReturns: onlyBoosterReturns, filter: filter),
+            matcher: matcher(filter, from: viewpoint))
+    }
+
     func testIsStoredAsText() throws {
         let filter = LaunchFilter(area: .places, places: ["Florida", "Vandenberg SFB, CA, USA"], onlyGoodToWatch: true)
         XCTAssertEqual(LaunchFilter(rawValue: filter.rawValue), filter)
@@ -501,7 +509,12 @@ final class LaunchFilterTests: XCTestCase {
         }
         old.set(60.0, forKey: "maxCloudCoverKey")
         new.set(false, forKey: "onlyUSLaunches")
+        new.set(LaunchFilter(area: .nearYou, onlyGoodToWatch: true).rawValue, forKey: "alertFilter")
         AppSettings.migrate(from: old, to: new)
+        let alerts = try XCTUnwrap(new.string(forKey: AppSettings.alertProfileKey).flatMap(AlertProfile.init)).alerts
+        XCTAssertEqual(alerts.count, 1)
+        XCTAssertTrue(try XCTUnwrap(alerts.first).isSame(as: LaunchAlert.suggestions[0]))
+        XCTAssertNil(new.string(forKey: "alertFilter"))
         XCTAssertEqual(new.double(forKey: "maxCloudCoverKey"), 60)
         XCTAssertEqual(new.string(forKey: AppSettings.listFilterKey).flatMap(LaunchFilter.init)?.area, .worldwide)
 
@@ -605,9 +618,9 @@ final class LaunchFilterTests: XCTestCase {
         let missed = try florida(id: "missed", net: "2026-12-26T12:00:00Z")
         let launches = [soon, later, undated, flown, missed, try launch(launchJSON(id: "nz", net: "2026-12-28T17:00:00Z"))]
         let codes = LaunchReminders.automaticCodes(
-            among: launches, matcher: matcher(.init(area: .unitedStates)), previous: ["flown", "nz"], now: now)
+            among: launches, matchers: [alert(filter: .init(area: .unitedStates))], previous: ["flown", "nz"], now: now)
         XCTAssertEqual(codes, ["soon", "flown"])
-        XCTAssertEqual(LaunchReminders.automaticCodes(among: launches, matcher: nil, previous: ["flown"], now: now), [])
+        XCTAssertEqual(LaunchReminders.automaticCodes(among: launches, matchers: [], previous: ["flown"], now: now), [])
     }
 
     func testReminderSaysWhereToLook() throws {
@@ -626,7 +639,7 @@ final class LaunchFilterTests: XCTestCase {
         XCTAssertEqual(message(from: orlando).title, "BlackSky Gen-3 7")
     }
 
-    func testSpecialLaunches() throws {
+    func testAlertsByRocketAndBoosterReturn() throws {
         func rocket(_ name: String, landings: [String]) throws -> Launch {
             let stages = landings.map { #"{"type": "Strap-On Booster", "landing": {"attempt": true, "type": {"abbrev": "\#($0)"}}}"# }
             let json = launchJSON(
@@ -643,18 +656,42 @@ final class LaunchFilterTests: XCTestCase {
         let expended = try rocket("Falcon Heavy", landings: ["ASDS"])
         let small = try rocket("Falcon 9", landings: ["RTLS"])
         let all = [starship, returning, expended, small]
-        XCTAssertEqual(all.map(SpecialLaunches(starship: true).contains), [true, false, false, false])
-        XCTAssertEqual(all.map(SpecialLaunches(falconHeavyReturns: true).contains), [false, true, false, false])
+        let anywhere = LaunchFilter(area: .worldwide)
+        XCTAssertEqual(all.map(alert(rockets: ["Starship"], filter: anywhere).matches), [true, false, false, false])
+        XCTAssertEqual(all.map(alert(onlyBoosterReturns: true, filter: anywhere).matches), [false, true, false, true])
+        XCTAssertEqual(
+            all.map(alert(rockets: ["Falcon Heavy"], onlyBoosterReturns: true, filter: anywhere).matches),
+            [false, true, false, false])
         XCTAssertNil(try florida().boosterReturns, "The source did not say")
 
-        // They add to the other choice, and need neither a place nor a forecast.
-        let near = matcher(.init(area: .nearYou, onlyGoodToWatch: true), from: orlando)
-        XCTAssertEqual(
-            LaunchReminders.automaticCodes(among: [starship], matcher: near, special: .init(starship: true), now: now), ["Starship"])
-        XCTAssertEqual(
-            LaunchReminders.automaticCodes(among: [starship], matcher: nil, special: .init(starship: true), now: now), ["Starship"])
+        // Alerts add up: one needs neither the user's place nor a forecast because another does.
+        let near = alert(filter: .init(area: .nearYou, onlyGoodToWatch: true), from: orlando)
+        let both = [near, alert(rockets: ["Starship"], filter: anywhere)]
+        XCTAssertEqual(LaunchReminders.automaticCodes(among: [starship], matchers: [near], now: now), [])
+        XCTAssertEqual(LaunchReminders.automaticCodes(among: [starship], matchers: both, now: now), ["Starship"])
         XCTAssertTrue(LaunchReminders.headsUp(for: starship, viewpoint: nil).title.hasPrefix("Starship launches "))
         XCTAssertTrue(LaunchReminders.headsUp(for: returning, viewpoint: nil).body.contains("land back"))
+    }
+
+    func testAlertsAreStoredAsText() throws {
+        let profile = AlertProfile(alerts: LaunchAlert.suggestions + [
+            LaunchAlert(rockets: ["Electron", "Falcon 9"], filter: .init(area: .places, places: ["Florida"]), isEarly: false)
+        ])
+        XCTAssertEqual(AlertProfile(rawValue: profile.rawValue), profile)
+        XCTAssertNil(AlertProfile(rawValue: "nonsense"))
+        XCTAssertTrue(profile.usesLocation)
+        XCTAssertEqual(
+            profile.alerts.map(\.rocketsText), ["Any Rocket", "Starship", "Falcon Heavy", "Electron, Falcon 9"])
+        XCTAssertEqual(
+            profile.alerts.map(\.detailText),
+            ["Near You · Good to Watch", "Worldwide", "Worldwide · Booster Return", "Florida"])
+    }
+
+    func testManyLaunchesAreSummedUp() throws {
+        let summary = LaunchReminders.summary(of: try (1...5).map { try florida(id: "\($0)") })
+        XCTAssertEqual(summary.title, "5 launches for you in the next 3 days")
+        XCTAssertEqual(summary.body.components(separatedBy: "\n").count, 4)
+        XCTAssertTrue(summary.body.hasSuffix("And 2 more."))
     }
 
     func testHeadsUpTimes() throws {
