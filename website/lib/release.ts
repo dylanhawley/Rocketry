@@ -10,6 +10,3 @@ export const APP_STORE_URL = "https://apps.apple.com/us/app/rocketry-live-launch
 export function isReleased(version: string): boolean {
   return APP_STORE_VERSION.localeCompare(version, "en", { numeric: true }) >= 0
 }
-
-/** Version 1.1.0 raised the minimum from iOS 18 to iOS 26. */
-export const MINIMUM_IOS = isReleased("1.1.0") ? 26 : 18

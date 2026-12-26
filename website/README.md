@@ -15,7 +15,7 @@ npm run build  # writes the site to out/
 
 ## When a new version of the app is released
 
-1. Raise `APP_STORE_VERSION` in `lib/release.ts`. The site only shows features that are on the App Store, so this reveals the new ones, and updates the minimum iOS version and the privacy policy.
+1. Raise `APP_STORE_VERSION` in `lib/release.ts`. The site only shows features that are on the App Store, so this reveals the new ones and updates the privacy policy.
 2. Replace the pictures in `public/screens/` with screenshots of the new version.
 
 `app/icon.png`, `app/apple-icon.png` and `app/favicon.ico` are rendered from `Design/AppIcon.svg`. `public/Rocketry-Screenshot-Group-All.webp` is shown in the repository's main README.

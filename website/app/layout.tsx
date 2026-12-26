@@ -15,7 +15,7 @@ const archivo = localFont({
 });
 
 const description =
-  "Rocketry checks the forecast for upcoming rocket launches and marks the ones worth watching. Free for iPhone.";
+  "Rocketry checks the forecast for upcoming rocket launches and marks the ones worth watching.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://rocketry.app"),

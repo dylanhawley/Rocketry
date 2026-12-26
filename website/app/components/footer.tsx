@@ -28,7 +28,6 @@ export default function Footer() {
           <a href="https://thespacedevs.com/" className="underline underline-offset-4 hover:text-white">
             The Space Devs
           </a>
-          . Forecasts in the app from Apple Weather.
         </p>
       </div>
     </footer>
