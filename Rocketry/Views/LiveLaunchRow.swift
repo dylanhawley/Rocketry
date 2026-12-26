@@ -14,10 +14,14 @@ struct LiveLaunchRow: View {
 
     var body: some View {
         VStack(alignment: .leading) {
-            Text(launch.mission.removingParenthesizedText())
-                .font(.system(size: 18, weight: .semibold))
-                .shadow(color: .black.opacity(0.7), radius: 2)
-                .minimumScaleFactor(0.8)
+            HStack {
+                Text(launch.mission.removingParenthesizedText())
+                    .font(.system(size: 18, weight: .semibold))
+                    .shadow(color: .black.opacity(0.7), radius: 2)
+                    .minimumScaleFactor(0.8)
+                Spacer()
+                ReminderBell(launch: launch)
+            }
             Group {
                 Text(launch.location.localityAndAdministrativeArea)
                 Text(launch.launch_service_provider)
