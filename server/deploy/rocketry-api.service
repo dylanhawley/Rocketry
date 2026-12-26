@@ -7,6 +7,9 @@ After=network-online.target
 User=rocketry
 Environment=ROCKETRY_DB=/var/lib/rocketry/rocketry.db
 Environment=ROCKETRY_ADDR=:8080
+# The key for Apple's push service. Its ID is part of the file name. Not in the repository.
+Environment=APNS_KEY=/etc/rocketry/AuthKey_*.p8
+Environment=APNS_TEAM_ID=QCYB8YLNNQ
 # Optional secrets, such as LL2_TOKEN. Not in the repository.
 EnvironmentFile=-/etc/rocketry-api.env
 ExecStart=/usr/local/bin/rocketry-api

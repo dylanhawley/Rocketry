@@ -10,10 +10,21 @@ import SwiftData
 
 @main
 struct RocketryApp: App {
+    @UIApplicationDelegateAdaptor private var delegate: AppDelegate
+
+    /// Shared with the app delegate, which updates launches in the background.
+    static let container: ModelContainer = {
+        do {
+            return try ModelContainer(for: Launch.self)
+        } catch {
+            fatalError("Could not open the saved launches: \(error)")
+        }
+    }()
+
     var body: some Scene {
         WindowGroup {
             ContentView()
         }
-        .modelContainer(for: Launch.self)
+        .modelContainer(Self.container)
     }
 }

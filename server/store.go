@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS launches (
 	data TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS launches_net ON launches (net);
--- What changed between two downloads. Notifications will be sent from this.
+-- What changed between two downloads, kept to look back on.
 CREATE TABLE IF NOT EXISTS changes (
 	id        INTEGER PRIMARY KEY AUTOINCREMENT,
 	launch_id TEXT NOT NULL,
@@ -32,6 +32,24 @@ CREATE INDEX IF NOT EXISTS changes_seen_at ON changes (seen_at);
 -- Requests to Launch Library, kept so that a restart cannot exceed its hourly limit.
 CREATE TABLE IF NOT EXISTS requests (at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS state (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+-- Phones that want notifications, and which kinds. The push token is all that identifies one.
+CREATE TABLE IF NOT EXISTS devices (
+	token    TEXT PRIMARY KEY,
+	schedule INTEGER NOT NULL,
+	webcast  INTEGER NOT NULL,
+	result   INTEGER NOT NULL
+);
+-- The launches a phone follows, each with what the phone was last told about it.
+CREATE TABLE IF NOT EXISTS follows (
+	token     TEXT NOT NULL,
+	launch_id TEXT NOT NULL,
+	name      TEXT NOT NULL,
+	net       INTEGER NOT NULL,
+	has_time  INTEGER NOT NULL,
+	status    TEXT NOT NULL,
+	live      INTEGER NOT NULL,
+	PRIMARY KEY (token, launch_id)
+);
 `
 
 const (

@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -19,7 +20,7 @@ const (
 	healthyAge = time.Hour
 )
 
-// API serves the saved launches.
+// API serves the saved launches and signs phones up for notifications.
 type API struct {
 	store *Store
 	now   func() time.Time
@@ -29,6 +30,7 @@ func (a *API) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/launches", a.launches)
 	mux.HandleFunc("GET /v1/launches/{id}", a.launch)
+	mux.HandleFunc("PUT /v1/devices", a.device)
 	mux.HandleFunc("GET /health", a.health)
 	return mux
 }
@@ -72,6 +74,28 @@ func (a *API) launch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	send(w, r, body)
+}
+
+// device replaces what a phone is signed up for. A phone that follows no launches is forgotten.
+func (a *API) device(w http.ResponseWriter, r *http.Request) {
+	var device Device
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxDeviceBody)).Decode(&device); err != nil {
+		sendError(w, http.StatusBadRequest, "unreadable request")
+		return
+	}
+	if err := device.validate(); err != nil {
+		sendError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	switch err := a.store.SaveDevice(device); {
+	case errors.Is(err, errFull):
+		sendError(w, http.StatusServiceUnavailable, err.Error())
+	case err != nil:
+		fail(w, err)
+	default:
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(http.StatusNoContent)
+	}
 }
 
 func (a *API) health(w http.ResponseWriter, _ *http.Request) {
