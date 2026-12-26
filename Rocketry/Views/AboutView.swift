@@ -30,6 +30,7 @@ struct AboutView: View {
                     Spacer()
                     Text(buildNumber)
                 }
+                Link("Rate Rocketry", destination: URL(string: "https://apps.apple.com/app/id6738462173?action=write-review")!)
             }
             
             // MARK: - Developer Info

@@ -84,6 +84,7 @@
 		C0DE00000000000000000C01 /* LaunchFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000C00 /* LaunchFilter.swift */; };
 		C0DE00000000000000000C02 /* LaunchFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000C00 /* LaunchFilter.swift */; };
 		C0DE00000000000000000C04 /* UserLocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000C03 /* UserLocation.swift */; };
+		C0DE00000000000000000D91 /* ReviewRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000D90 /* ReviewRequest.swift */; };
 		C0DE00000000000000000C06 /* LaunchFilterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000C05 /* LaunchFilterView.swift */; };
 /* End PBXBuildFile section */
 
@@ -185,6 +186,7 @@
 		C0DE00000000000000000A08 /* LaunchDetails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchDetails.swift; sourceTree = "<group>"; };
 		C0DE00000000000000000C00 /* LaunchFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchFilter.swift; sourceTree = "<group>"; };
 		C0DE00000000000000000C03 /* UserLocation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserLocation.swift; sourceTree = "<group>"; };
+		C0DE00000000000000000D90 /* ReviewRequest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewRequest.swift; sourceTree = "<group>"; };
 		C0DE00000000000000000C05 /* LaunchFilterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchFilterView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -313,6 +315,7 @@
 				C0DE00000000000000000AF0 /* LaunchAlerts.swift */,
 				C0DE0000000000000000000C /* LaunchReminders.swift */,
 				C0DE00000000000000000C03 /* UserLocation.swift */,
+				C0DE00000000000000000D90 /* ReviewRequest.swift */,
 				FC12E7AE2AF8A5B80069C6E2 /* Models */,
 				FC7EA8AC2ADE19990072BB8F /* ContentView.swift */,
 				A9F2F5782C7D9770007A4A11 /* Views */,
@@ -499,6 +502,7 @@
 				C0DE00000000000000000002 /* AppSettings.swift in Sources */,
 				C0DE00000000000000000C06 /* LaunchFilterView.swift in Sources */,
 				C0DE00000000000000000C04 /* UserLocation.swift in Sources */,
+				C0DE00000000000000000D91 /* ReviewRequest.swift in Sources */,
 				C0DE00000000000000000C01 /* LaunchFilter.swift in Sources */,
 				A9F2F57A2C7D98EE007A4A11 /* ModelContainerPreviews.swift in Sources */,
 				A957629D2CCDFA1300C2C7F3 /* MeteorShower.swift in Sources */,
