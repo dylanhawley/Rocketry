@@ -529,6 +529,14 @@ final class LaunchFilterTests: XCTestCase {
         XCTAssertEqual(LaunchPlace.region(locality: "Guiana Space Centre, French Guiana"), "French Guiana")
     }
 
+    func testSpaceportsNamedWithoutACountry() throws {
+        let andoya = try launch(launchJSON(id: "no", country: "NOR", place: "Andøya Spaceport"))
+        XCTAssertEqual(LaunchPlace.region(of: andoya), "Norway")
+        XCTAssertEqual(LaunchPlace.regions(of: [andoya], chosen: ["Andøya Spaceport"]).map(\.name), ["Norway"])
+        XCTAssertTrue(matcher(.init(area: .places, places: ["Norway"])).matches(andoya))
+        XCTAssertEqual(LaunchPlace.region(locality: "Alcântara Space Center, Federative Republic of Brazil"), "Brazil")
+    }
+
     func testChoosingRegionsAndSpaceports() throws {
         let kennedy = "Kennedy Space Center, FL, USA", cape = "Cape Canaveral SFS, FL, USA"
         let launches = [

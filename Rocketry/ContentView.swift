@@ -44,20 +44,6 @@ struct ContentView: View {
             .preferredColorScheme(.dark)
             .scrollIndicators(.never)
             .toolbar {
-                ToolbarItem(placement: .largeSubtitle) {
-                    Button { showingFilter = true } label: {
-                        HStack(spacing: 4) {
-                            Text(listFilter.text)
-                            Image(systemName: "chevron.down").imageScale(.small)
-                        }
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(.tint)
-                        .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Showing \(listFilter.text)")
-                    .accessibilityHint("Chooses which launches to show")
-                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Button { showingFilter = true } label: {

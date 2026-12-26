@@ -142,14 +142,25 @@ enum LaunchPlace {
     private static let countries = [
         "People's Republic of China": "China",
         "Republic of Kazakhstan": "Kazakhstan",
+        "Federative Republic of Brazil": "Brazil",
         "Russian Federation": "Russia",
         "Islamic Republic of Iran": "Iran",
         "Republic of Korea": "South Korea",
         "Democratic People's Republic of Korea": "North Korea"
     ]
 
+    /// For spaceports that Launch Library names without a country, such as "Andøya Spaceport".
+    private static let countriesByCode = [
+        "AUS": "Australia", "BRA": "Brazil", "CAN": "Canada", "CHN": "China", "ESP": "Spain", "FRA": "France",
+        "GBR": "United Kingdom", "IND": "India", "IRN": "Iran", "ISR": "Israel", "JPN": "Japan", "KAZ": "Kazakhstan",
+        "KOR": "South Korea", "NOR": "Norway", "NZL": "New Zealand", "OMN": "Oman", "PRT": "Portugal",
+        "RUS": "Russia", "SWE": "Sweden"
+    ]
+
     static func region(of launch: Launch) -> String {
-        region(locality: launch.location.locality)
+        let locality = launch.location.locality
+        if !locality.contains(", "), let country = countriesByCode[launch.country_code] { return country }
+        return region(locality: locality)
     }
 
     /// The state for spaceports in the United States, and otherwise the country.
@@ -178,7 +189,7 @@ enum LaunchPlace {
         for place in chosen {
             if place.contains(", ") {
                 counts[region(locality: place), default: [:]][place, default: 0] += 0
-            } else if counts[place] == nil {
+            } else if counts[place] == nil, !counts.values.contains(where: { $0[place] != nil }) {
                 counts[place] = [:]
             }
         }

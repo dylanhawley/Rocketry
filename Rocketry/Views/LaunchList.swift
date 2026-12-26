@@ -59,6 +59,7 @@ struct LaunchList: View {
 
     var body: some View {
         List {
+            if searchText.isEmpty { filterButton }
             if let refreshError, !isEmpty {
                 Label("Showing saved launches. \(refreshError)", systemImage: "exclamationmark.triangle")
                     .font(.footnote)
@@ -98,6 +99,27 @@ struct LaunchList: View {
         .missionView(for: $playing)
         .notificationsOffAlert(isPresented: $showingNotificationsOff)
         .task(id: WebcastTask(isActive: scenePhase == .active, matcher: matcher)) { await followWebcasts() }
+    }
+
+    /// Shows what the list is limited to. In the title area, iOS would pass its taps to the list behind.
+    private var filterButton: some View {
+        Button(action: changeFilter) {
+            HStack(spacing: 4) {
+                Text(filter.text)
+                Image(systemName: "chevron.down").imageScale(.small)
+            }
+            .font(.body.weight(.semibold))
+            .foregroundStyle(.tint)
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Showing \(filter.text)")
+        .accessibilityHint("Chooses which launches to show")
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+        .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 16))
     }
 
     /// The launch whose webcast is on air, which goes to the top of the list.
