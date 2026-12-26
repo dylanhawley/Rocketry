@@ -784,3 +784,44 @@ final class LaunchAlertsTests: XCTestCase {
         XCTAssertFalse(needs(signUp([]), after: signUp([]), hours: 25))
     }
 }
+
+final class FeedbackTests: XCTestCase {
+    private let details = Feedback.Details(appVersion: "1.2.0 (13)", system: "iOS 26.2", device: "iPhone18,1")
+
+    private func body(_ feedback: Feedback) throws -> NSDictionary? {
+        try JSONSerialization.jsonObject(with: XCTUnwrap(feedback.request.httpBody)) as? NSDictionary
+    }
+
+    func testRequest() throws {
+        let feedback = Feedback(kind: .bug, message: " It crashed\n", email: "fan@example.com ", details: details)
+        XCTAssertEqual(try feedback.request.httpMethod, "POST")
+        XCTAssertEqual(try body(feedback), [
+            "kind": "bug", "message": "It crashed", "email": "fan@example.com",
+            "app_version": "1.2.0 (13)", "system": "iOS 26.2", "device": "iPhone18,1"
+        ] as NSDictionary)
+    }
+
+    func testDetailsCanBeLeftOut() throws {
+        let feedback = Feedback(kind: .feature, message: "More rockets", email: "", details: nil)
+        XCTAssertEqual(try body(feedback), ["kind": "feature", "message": "More rockets", "email": ""] as NSDictionary)
+    }
+
+    func testWhatCanBeSent() {
+        func canSend(_ message: String, email: String = "") -> Bool {
+            Feedback(kind: .other, message: message, email: email, details: nil).canSend
+        }
+        XCTAssertTrue(canSend("Hi"))
+        XCTAssertTrue(canSend("Hi", email: "a@example.com"))
+        XCTAssertFalse(canSend(" \n"))
+        XCTAssertFalse(canSend("Hi", email: "a@example"))
+        XCTAssertFalse(canSend("Hi", email: "a b@example.com"))
+        XCTAssertTrue(canSend(String(repeating: "é", count: Feedback.maxLength)))
+        XCTAssertFalse(canSend(String(repeating: "é", count: Feedback.maxLength + 1)))
+    }
+
+    func testErrors() {
+        XCTAssertEqual(Feedback.SendError(statusCode: 400), .refused)
+        XCTAssertEqual(Feedback.SendError(statusCode: 429), .tooMany)
+        XCTAssertEqual(Feedback.SendError(statusCode: 503), .unavailable)
+    }
+}
