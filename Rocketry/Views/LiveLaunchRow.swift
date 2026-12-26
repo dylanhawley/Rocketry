@@ -10,7 +10,7 @@ struct LiveLaunchRow: View {
     static let height: CGFloat = 204
 
     let launch: Launch
-    @State private var photo: UIImage?
+    @State private var photo: LaunchPhoto?
 
     var body: some View {
         VStack(alignment: .leading) {
@@ -60,19 +60,18 @@ struct LiveLaunchRow: View {
     private var background: some View {
         WeatherAnimationView(launch: launch, isCompact: true)
             .overlay {
-                if let photo {
-                    Color.clear
-                        .overlay { Image(uiImage: photo).resizable().scaledToFill() }
-                        .clipped()
-                        .mask {
-                            LinearGradient(
-                                stops: [
-                                    .init(color: .clear, location: 0.15),
-                                    .init(color: .black, location: 0.75)
-                                ],
-                                startPoint: .leading, endPoint: .trailing)
-                        }
-                        .transition(.opacity)
+                // The lettering on a thumbnail would run into the text, so a row does without one.
+                if let photo, !photo.isThumbnail {
+                    GeometryReader { proxy in
+                        // On the right side, clear of the countdown.
+                        Color.clear
+                            .overlay { Image(uiImage: photo.image).resizable().scaledToFill() }
+                            .clipped()
+                            .mask { LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .center) }
+                            .frame(width: proxy.size.width * 0.66)
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                    }
+                    .transition(.opacity)
                 }
             }
             .overlay {

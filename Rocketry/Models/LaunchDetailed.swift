@@ -123,8 +123,8 @@ struct FlightStep: Equatable {
         switch abbreviation {
         case "GO for Prop Load": "Go for fueling"
         case "Prop Load": "Fueling starts"
-        case "Stage 1 LOX Load": "First stage oxygen loading"
-        case "Stage 2 LOX Load": "Second stage oxygen loading"
+        case "Stage 1 LOX Load": "First stage oxygen"
+        case "Stage 2 LOX Load": "Second stage oxygen"
         case "Engine Chill": "Engine chill"
         case "Startup": "Computers take over"
         case "Tank Press": "Tanks pressurized"

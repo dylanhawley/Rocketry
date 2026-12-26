@@ -9,13 +9,21 @@ import SwiftUI
 
 struct LaunchDetailView: View {
     let launch: Launch
-    @State private var photo: UIImage?
+    @State private var photo: LaunchPhoto?
+    /// Whether the photo is there or is known to be missing.
+    @State private var isPhotoSettled = false
     @State private var playing: PlayingWebcast?
     @AppStorage("usePadTimeZone") private var usePadTimeZone: Bool = false
 
-    /// How tall the photo is, and how much of that stays free above the watch button.
-    private let photoHeight: CGFloat = 430
-    private let photoClearance: CGFloat = 288
+    init(launch: Launch) {
+        self.launch = launch
+        // A photo that was loaded before is there from the start, so that nothing has to move.
+        if let details = LaunchDetails.shared[launch], details.featuredVideo != nil,
+           let known = LaunchPhoto.loaded(for: details) {
+            _photo = State(initialValue: known)
+            _isPhotoSettled = State(initialValue: true)
+        }
+    }
 
     private var details: LaunchDetailed? { LaunchDetails.shared[launch] }
 
@@ -25,17 +33,16 @@ struct LaunchDetailView: View {
                 VStack(spacing: 16) {
                     if let photo, let webcast = details?.featuredVideo {
                         WebcastSection(launch: launch, webcast: webcast, playing: $playing)
-                            .padding(.top, max(photoClearance - proxy.safeAreaInsets.top, 0))
+                            .padding(.top, clearance(for: photo, in: proxy))
                             .background(alignment: .top) {
-                                FadingPhoto(image: photo)
-                                    .frame(width: proxy.size.width, height: photoHeight)
+                                FadingPhoto(photo: photo, width: proxy.size.width, topInset: proxy.safeAreaInsets.top)
                                     // From the top of the screen, behind the navigation bar.
                                     .offset(y: -proxy.safeAreaInsets.top - 16)
                             }
                             .transition(.opacity)
                     }
                     header
-                    if photo == nil, let webcast = details?.featuredVideo {
+                    if photo == nil, isPhotoSettled, let webcast = details?.featuredVideo {
                         WebcastSection(launch: launch, webcast: webcast, playing: $playing)
                     }
 
@@ -58,6 +65,12 @@ struct LaunchDetailView: View {
         .task { await LaunchDetails.shared.follow(launch) }
         .missionView(for: $playing)
         .task(id: photoSource) { await loadPhoto() }
+    }
+
+    /// The space above the watch button, inside the scroll view.
+    private func clearance(for photo: LaunchPhoto, in proxy: GeometryProxy) -> CGFloat {
+        let inset = proxy.safeAreaInsets.top
+        return max(FadingPhoto.clearance(for: photo, width: proxy.size.width, topInset: inset) - inset, 0)
     }
 
     private var header: some View {
@@ -87,7 +100,7 @@ struct LaunchDetailView: View {
     private var footer: some View {
         VStack(spacing: 4) {
             Text("Last updated: \(launch.last_updated.formatted())")
-            if photo != nil, let credit = details?.image?.credit, !credit.isEmpty {
+            if photo?.isThumbnail == false, let credit = details?.image?.credit, !credit.isEmpty {
                 Text("Photo: \(credit)")
             }
         }
@@ -100,15 +113,19 @@ struct LaunchDetailView: View {
     /// Changes when there is another picture to load. A launch without a webcast has none.
     private var photoSource: String? {
         guard let details, let webcast = details.featuredVideo else { return nil }
-        return details.image?.image_url ?? webcast.feature_image
+        return details.image?.image_url ?? webcast.feature_image ?? webcast.url
     }
 
-    /// The page makes room for the photo only once it is there, so a missing one leaves no gap.
+    /// The watch button and photo appear together, so that the page makes room only once.
     private func loadPhoto() async {
-        guard photoSource != nil, let details else { return }
+        guard let details, details.featuredVideo != nil else { return }
         let loaded = await LaunchPhoto.load(for: details)
         guard !Task.isCancelled else { return }
-        withAnimation(.smooth) { photo = loaded }
+        guard loaded != photo || !isPhotoSettled else { return }
+        withAnimation(.smooth) {
+            photo = loaded
+            isPhotoSettled = true
+        }
     }
 }
 

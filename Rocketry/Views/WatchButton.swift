@@ -41,12 +41,16 @@ struct WatchButton: View {
                 openURL(destination)
             }
         } label: {
-            Label(isCompact ? "Watch" : title, systemImage: "play.fill")
-                .font(isCompact ? .subheadline.weight(.semibold) : .headline)
-                .foregroundStyle(.white)
-                .padding(.horizontal, isCompact ? 14 : 24)
-                .padding(.vertical, isCompact ? 8 : 13)
-                .contentShape(.capsule)
+            // A label would get the wide icon column of a list when it is in a row.
+            HStack(spacing: isCompact ? 6 : 8) {
+                Image(systemName: "play.fill")
+                Text(isCompact ? "Watch" : title)
+            }
+            .font(isCompact ? .subheadline.weight(.semibold) : .headline)
+            .foregroundStyle(.white)
+            .padding(.horizontal, isCompact ? 14 : 24)
+            .padding(.vertical, isCompact ? 8 : 13)
+            .contentShape(.capsule)
         }
         .buttonStyle(.plain)
         .glassEffect(.regular.interactive(), in: .capsule)
