@@ -40,6 +40,9 @@ struct LaunchFilter: Equatable, Sendable {
         onlyGoodToWatch ? "\(areaText) · Good to Watch" : areaText
     }
 
+    /// Whether no launch is left out.
+    var showsEverything: Bool { area == .worldwide && !onlyGoodToWatch }
+
     func isRegionChosen(_ region: LaunchPlace.Region) -> Bool {
         places.contains(region.name)
     }

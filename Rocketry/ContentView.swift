@@ -39,6 +39,8 @@ struct ContentView: View {
             // At the bottom of the screen on iPhone, like in Apple Weather.
             .searchable(text: $searchText, placement: .toolbar, prompt: "Search Launches")
             .navigationTitle("Launches")
+            // Always says what the list is limited to, so that a short list doesn't look like missing launches.
+            .navigationSubtitle(listFilter.text)
             .navigationBarTitleDisplayMode(.large)
             .refreshable { await refresh(minimumInterval: 60) }
             .preferredColorScheme(.dark)
@@ -46,9 +48,6 @@ struct ContentView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
-                        Button { showingFilter = true } label: {
-                            Label("Show Launches", systemImage: "line.3.horizontal.decrease")
-                        }
                         Picker(selection: $usePadTimeZone, label: Text("Select Timezone")) {
                             Text("System Timezone").tag(false)
                             Text("Launch Pad Timezone").tag(true)
@@ -61,6 +60,16 @@ struct ContentView: View {
                     }
                     .foregroundStyle(Color.white)
                 }
+                ToolbarItem(placement: .bottomBar) {
+                    Button { showingFilter = true } label: {
+                        Label("Show Launches", systemImage: "line.3.horizontal.decrease")
+                    }
+                    .tint(listFilter.showsEverything ? .white : .accentColor)
+                    .accessibilityValue(listFilter.text)
+                    .accessibilityHint("Chooses which launches to show")
+                }
+                ToolbarSpacer(.fixed, placement: .bottomBar)
+                DefaultToolbarItem(kind: .search, placement: .bottomBar)
             }
         }
         .requestsReview(afterClosing: path.last, isSearching: !searchText.isEmpty)
