@@ -9,6 +9,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
+    @State private var showingGuide = false
 
     var body: some View {
         NavigationStack {
@@ -23,6 +24,14 @@ struct SettingsView: View {
                 }
                 
                 Section(header: Text("Information")) {
+                    Button { showingGuide = true } label: {
+                        Label {
+                            // Only the icon takes the button's color, like the links below.
+                            Text("How to Use Rocketry").foregroundStyle(Color.primary)
+                        } icon: {
+                            Image(systemName: "questionmark.circle")
+                        }
+                    }
                     NavigationLink(destination: AcknowledgementsView()) {
                         Label("Acknowledgements", systemImage: "document")
                     }
@@ -43,6 +52,9 @@ struct SettingsView: View {
             }
         }
         .preferredColorScheme(.dark)
+        .fullScreenCover(isPresented: $showingGuide) {
+            GuideView(finishTitle: "Done")
+        }
     }
 }
 

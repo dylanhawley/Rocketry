@@ -17,6 +17,8 @@ struct ContentView: View {
     @AppStorage("usePadTimeZone") private var usePadTimeZone: Bool = false
     @AppStorage(AppSettings.onlyUSLaunchesKey, store: AppSettings.store) private var onlyUSLaunches: Bool = true
     @State private var showingSettings = false
+    @AppStorage(GuideView.hasSeenKey) private var hasSeenGuide = false
+    @State private var showingGuide = false
     @State private var path: [Launch] = []
     @State private var isRefreshing = false
     @State private var refreshError: String?
@@ -64,6 +66,16 @@ struct ContentView: View {
         .onChange(of: onlyUSLaunches) { WidgetCenter.shared.reloadAllTimelines() }
         .sheet(isPresented: $showingSettings) {
             SettingsView()
+        }
+        .fullScreenCover(isPresented: $showingGuide, onDismiss: { hasSeenGuide = true }) {
+            GuideView()
+        }
+        .onAppear {
+            guard !hasSeenGuide else { return }
+            // The guide is there from the start, instead of sliding over the list.
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) { showingGuide = true }
         }
     }
 
