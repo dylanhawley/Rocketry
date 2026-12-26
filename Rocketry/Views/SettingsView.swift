@@ -175,6 +175,9 @@ struct LaunchAlertsSettingsView: View {
             Button { draft = LaunchAlert() } label: { Label("Custom Alert", systemImage: "slider.horizontal.3") }
         } label: {
             Label("Add Alert", systemImage: "plus.circle.fill")
+                // Without this, only the text and icon open the menu, not the rest of the row.
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
         }
     }
 
