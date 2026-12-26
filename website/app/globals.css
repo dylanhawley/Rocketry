@@ -1,0 +1,222 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 3.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 3.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 3.9%;
+    --primary: 0 0% 9%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 0 0% 96.1%;
+    --secondary-foreground: 0 0% 9%;
+    --muted: 0 0% 96.1%;
+    --muted-foreground: 0 0% 45.1%;
+    --accent: 0 0% 96.1%;
+    --accent-foreground: 0 0% 9%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 89.8%;
+    --input: 0 0% 89.8%;
+    --ring: 0 0% 3.9%;
+    --chart-1: 12 76% 61%;
+    --chart-2: 173 58% 39%;
+    --chart-3: 197 37% 24%;
+    --chart-4: 43 74% 66%;
+    --chart-5: 27 87% 67%;
+    --radius: 0.5rem;
+  }
+  .dark {
+    --background: 0 0% 3.9%;
+    --foreground: 0 0% 98%;
+    --card: 0 0% 3.9%;
+    --card-foreground: 0 0% 98%;
+    --popover: 0 0% 3.9%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 0 0% 98%;
+    --primary-foreground: 0 0% 9%;
+    --secondary: 0 0% 14.9%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 0 0% 14.9%;
+    --muted-foreground: 0 0% 63.9%;
+    --accent: 0 0% 14.9%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 14.9%;
+    --input: 0 0% 14.9%;
+    --ring: 0 0% 83.1%;
+    --chart-1: 220 70% 50%;
+    --chart-2: 160 60% 45%;
+    --chart-3: 30 80% 55%;
+    --chart-4: 280 65% 60%;
+    --chart-5: 340 75% 55%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-night font-sans text-white;
+  }
+  :focus-visible {
+    outline: 3px solid #ffd95e;
+    outline-offset: 4px;
+  }
+}
+
+@layer components {
+  .gutter {
+    padding-inline: max(1.25rem, 4vw);
+  }
+  .font-display {
+    font-stretch: 112%;
+  }
+  .section-title {
+    @apply font-display text-[clamp(2rem,4vw,3rem)] font-semibold leading-[1.08] tracking-[-0.02em] text-balance;
+  }
+  .section-text {
+    @apply mt-5 max-w-[34rem] text-lg leading-relaxed text-haze;
+  }
+
+  /* The whole page is one evening sky, from night at the top to the glow on the horizon. */
+  .dusk-sky {
+    background: linear-gradient(#080c2e, #141c57 34%, #29307c 62%, #54498c 82%, #a9688a 92%, #e2956f 97%);
+  }
+
+  .hero-trails {
+    position: absolute;
+    width: 1900px;
+    max-width: none;
+    left: calc(50% - 700px);
+    top: -420px;
+  }
+  /* Keeps the stars faint behind the copy and lets them end before the next section. */
+  .hero-sky {
+    mask-image: linear-gradient(#000 60%, transparent), linear-gradient(to right, rgb(0 0 0 / 0.3) 45%, #000 60%);
+    mask-composite: intersect;
+  }
+  .star-trail {
+    stroke-dasharray: 1;
+    animation: expose 3.5s cubic-bezier(0.2, 0.6, 0.2, 1) backwards;
+  }
+  /* Fades the phone into the sky. */
+  .hero-phone {
+    mask-image: linear-gradient(#000 78%, transparent);
+    margin-bottom: -3rem;
+  }
+
+  input[type="range"] {
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: 2.75rem;
+    background: linear-gradient(to right, #fff var(--fill), rgb(255 255 255 / 0.25) var(--fill)) center / 100% 4px no-repeat;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+  }
+
+  .launch-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 8rem;
+    padding: 1rem;
+    border-radius: 15px;
+    text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+  }
+  .launch-card .rounded-full {
+    text-shadow: none;
+  }
+  .sky-night {
+    background:
+      radial-gradient(1.5px 1.5px at 62% 30%, #fff, transparent),
+      radial-gradient(1px 1px at 48% 62%, #fff, transparent),
+      radial-gradient(1px 1px at 74% 66%, #cfd8ff, transparent),
+      radial-gradient(1.5px 1.5px at 86% 52%, #fff, transparent),
+      radial-gradient(1px 1px at 36% 20%, #fff, transparent),
+      radial-gradient(1px 1px at 92% 82%, #ffdcb8, transparent),
+      linear-gradient(#181a30, #242c5c);
+  }
+  .sky-sunset {
+    background:
+      radial-gradient(circle at 82% 62%, #fff3d6 0 12px, rgb(255 205 140 / 0.55) 16px, transparent 90px),
+      linear-gradient(#5b4b82, #a96a72 60%, #c97f5c);
+  }
+  .sky-day {
+    background: linear-gradient(#2f62ad, #4d86c6);
+  }
+  .sky-rain {
+    background:
+      repeating-linear-gradient(98deg, transparent 0 38px, rgb(255 255 255 / 0.13) 38px 39px, transparent 39px 61px),
+      linear-gradient(#4a5464, #66727f);
+  }
+
+  .legal {
+    @apply gutter mx-auto w-full max-w-3xl flex-1 py-12 leading-relaxed text-haze;
+  }
+  .legal h1 {
+    @apply font-display mb-4 text-4xl font-semibold text-white;
+  }
+  .legal h2 {
+    @apply mb-3 mt-10 text-xl font-semibold text-white;
+  }
+  .legal p + p {
+    @apply mt-4;
+  }
+  .legal ul {
+    @apply mt-4 list-disc space-y-2 pl-6;
+  }
+  .legal a {
+    @apply text-white underline underline-offset-4;
+  }
+}
+
+@keyframes expose {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@media (max-width: 767px) {
+  .hero-trails {
+    left: calc(50% - 950px);
+    top: -200px;
+  }
+  .hero-sky {
+    mask-image: linear-gradient(rgb(0 0 0 / 0.25) 38%, #000 55%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .star-trail {
+    animation: none;
+  }
+}
