@@ -147,6 +147,7 @@ private struct PlacesView: View {
     @Query private var launches: [Launch]
     @State private var searchText = ""
     @State private var expanded: Set<String> = []
+    @Environment(\.dismiss) private var dismiss
 
     init(filter: Binding<LaunchFilter>) {
         _filter = filter
@@ -171,6 +172,15 @@ private struct PlacesView: View {
         .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search Spaceports")
         .navigationTitle("Places")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Done") { dismiss() }
+            }
+        }
+        .onAppear {
+            // Places from before are shown as chosen here, so they count again even if none is changed.
+            if !filter.places.isEmpty { filter.area = .places }
+        }
     }
 
     private func isFound(_ region: LaunchPlace.Region) -> Bool {
