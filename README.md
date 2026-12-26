@@ -12,7 +12,9 @@
 
 `Rocketry` is an iOS application designed with Apple's `WidgetKit` and `SwiftUI` frameworks. We eliminate the need to open an app for detailed information on an upcoming launch by utilizing the various wigets compatible with the iOS lock screen and home screen.
 
-![Composite Screenshot Group Preview of Rocketry](https://raw.githubusercontent.com/dylanhawley/RocketryWebsite/refs/heads/main/public/Rocketry-Screenshot-Group-All.webp)
+![Composite Screenshot Group Preview of Rocketry](website/public/Rocketry-Screenshot-Group-All.webp)
+
+The source of [rocketry.app](https://rocketry.app) is in [`website`](website).
 
 ## Resources
 
