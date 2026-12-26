@@ -135,6 +135,16 @@ final class LaunchAlerts {
 
 /// Handles what only an app delegate is told: the push token, and pushes that arrive in the background.
 final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        UNUserNotificationCenter.current().delegate = self
+        // iOS can have started the app because the user moved, and then waits for it to listen.
+        _ = UserLocation.shared
+        return true
+    }
+
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         LaunchAlerts.shared.received(token: deviceToken)
     }
@@ -151,5 +161,16 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
     ) {
         Task { completionHandler(await BackgroundRefresh.run() ? .newData : .failed) }
+    }
+}
+
+extension AppDelegate: UNUserNotificationCenterDelegate {
+    /// Alerts are also shown while the app is open. Without this, iOS would drop them.
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        completionHandler([.banner, .list, .sound])
     }
 }

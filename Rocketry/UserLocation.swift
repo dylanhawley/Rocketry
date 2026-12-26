@@ -9,8 +9,9 @@ import SwiftUI
 
 /// Finds out roughly where the user is, for launches near them.
 ///
-/// It only looks while the app is open and something depends on it. The place is kept on the phone,
-/// so that the list and reminders work offline, and it is forgotten when nothing needs it.
+/// It only looks while something depends on it. For alerts about launches near the user it also notices,
+/// if they allow it, when they move to another area while the app is closed. The place is kept on the
+/// phone, so that the list and reminders work offline, and it is forgotten when nothing needs it.
 @MainActor
 @Observable
 final class UserLocation: NSObject {
@@ -20,6 +21,8 @@ final class UserLocation: NSObject {
 
     private(set) var viewpoint = AppSettings.viewpoint
     private(set) var isDenied = false
+    /// Whether the app is told about moves while it is closed.
+    private(set) var isAlwaysAllowed = false
 
     private let manager = CLLocationManager()
     private let logger = Logger(subsystem: "com.dhawley.Rocketry", category: "location")
@@ -32,6 +35,8 @@ final class UserLocation: NSObject {
 
     /// Looks again where the user is, and asks for permission the first time.
     func update() {
+        isAlwaysAllowed = manager.authorizationStatus == .authorizedAlways
+        followMoves()
         guard AppSettings.usesLocation else { return set(nil) }
         switch manager.authorizationStatus {
         case .notDetermined:
@@ -42,7 +47,26 @@ final class UserLocation: NSObject {
             set(nil)
         default:
             isDenied = false
+            // iOS asks about this once, and only while the app is open.
+            if Self.alertsFollowUser, !isAlwaysAllowed, UIApplication.shared.applicationState == .active {
+                manager.requestAlwaysAuthorization()
+            }
             manager.requestLocation()
+        }
+    }
+
+    private static var alertsFollowUser: Bool { AppSettings.alertFilter?.area == .nearYou }
+
+    /// Has iOS tell the app about moves of roughly a mile or more, and start it for that if needed.
+    ///
+    /// This uses little power, and also works with an approximate location. It has to be asked for again
+    /// each time the app starts.
+    private func followMoves() {
+        guard CLLocationManager.significantLocationChangeMonitoringAvailable() else { return }
+        if Self.alertsFollowUser, isAlwaysAllowed {
+            manager.startMonitoringSignificantLocationChanges()
+        } else {
+            manager.stopMonitoringSignificantLocationChanges()
         }
     }
 
@@ -50,6 +74,7 @@ final class UserLocation: NSObject {
         guard newValue != viewpoint else { return }
         viewpoint = newValue
         AppSettings.viewpoint = newValue
+        Task { await BackgroundRefresh.moved() }
     }
 
     private func moved(to coordinate: CLLocationCoordinate2D) {

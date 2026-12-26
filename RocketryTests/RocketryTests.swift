@@ -625,6 +625,37 @@ final class LaunchFilterTests: XCTestCase {
         launch.viewerWeather = weather(cloudCover: 1)
         XCTAssertEqual(message(from: orlando).title, "BlackSky Gen-3 7")
     }
+
+    func testHeadsUpTimes() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        func date(_ text: String) throws -> Date { try XCTUnwrap(ISO8601DateFormatter().date(from: text)) }
+        func headsUp(at now: String, isNew: Bool = false) throws -> Date? {
+            LaunchReminders.headsUpDate(
+                for: try florida(net: "2026-12-30T12:00:00Z").schedule, isNew: isNew, now: try date(now), calendar: calendar)
+        }
+        XCTAssertNil(try headsUp(at: "2026-12-27T11:00:00Z"), "More than three days ahead")
+        XCTAssertEqual(try headsUp(at: "2026-12-27T13:00:00Z"), try date("2026-12-27T13:00:00Z"))
+        XCTAssertEqual(try headsUp(at: "2026-12-28T23:00:00Z"), try date("2026-12-29T08:00:00Z"), "Not at night")
+        XCTAssertEqual(try headsUp(at: "2026-12-29T03:00:00Z"), try date("2026-12-29T08:00:00Z"))
+        XCTAssertEqual(try headsUp(at: "2026-12-30T10:00:00Z"), try date("2026-12-30T10:00:00Z"))
+        XCTAssertNil(try headsUp(at: "2026-12-30T10:45:00Z"), "The reminder comes soon")
+        XCTAssertNil(try headsUp(at: "2026-12-30T11:40:00Z"), "The reminder was given")
+        XCTAssertEqual(try headsUp(at: "2026-12-30T11:40:00Z", isNew: true), try date("2026-12-30T11:40:00Z"))
+        XCTAssertNil(try headsUp(at: "2026-12-30T12:01:00Z", isNew: true))
+    }
+
+    func testHeadsUpSaysWhenAndWhereToLook() throws {
+        let launch = try florida()
+        let message = LaunchReminders.headsUp(for: launch, viewpoint: orlando)
+        XCTAssertTrue(message.title.hasPrefix("Good launch near you "))
+        XCTAssertTrue(message.body.hasPrefix("BlackSky Gen-3 7 launches about "))
+        XCTAssertTrue(message.body.hasSuffix(" away, and the forecast is good. Look east."))
+        let pad = Viewpoint(launch.location.coordinate)
+        XCTAssertEqual(
+            LaunchReminders.headsUp(for: launch, viewpoint: pad).body,
+            "BlackSky Gen-3 7 launches close by, and the forecast is good. Look up.")
+    }
 }
 
 // MARK: - Fixtures

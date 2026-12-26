@@ -142,6 +142,24 @@ struct LocationNote: View {
     }
 }
 
+/// Says whether alerts follow the user to other areas, and how to change that.
+struct TravelNote: View {
+    private let location = UserLocation.shared
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        if location.isAlwaysAllowed {
+            Text("When you travel, this follows you, even while Rocketry is closed.")
+        } else {
+            Text("Rocketry only checks where you are while it is open. To hear about launches when you travel, set Location to Always.")
+            Button("Change in Settings") {
+                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+            }
+            .font(.footnote)
+        }
+    }
+}
+
 /// Chooses states, countries and single spaceports.
 private struct PlacesView: View {
     @Binding var filter: LaunchFilter

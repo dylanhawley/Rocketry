@@ -74,7 +74,10 @@ private struct AlertPermission: ViewModifier {
             .onChange(of: filter == nil) { _, isOff in
                 guard !isOff else { return }
                 Task {
-                    if await !LaunchReminders.shared.requestPermission() {
+                    if await LaunchReminders.shared.requestPermission() {
+                        // Good launches near the user are announced once that is allowed.
+                        await LaunchReminders.shared.update()
+                    } else {
                         filter = nil
                         showingNotificationsOff = true
                     }
@@ -125,7 +128,10 @@ struct LaunchAlertsSettingsView: View {
                     if filter.area == .nearYou, userLocation.viewpoint == nil {
                         LocationNote()
                     } else {
-                        Text(summary(of: filter))
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(summary(of: filter))
+                            if filter.area == .nearYou { TravelNote() }
+                        }
                     }
                 } else {
                     Text("Choose Every Launch to be reminded without swiping, such as of all launches near you.")
@@ -162,7 +168,7 @@ struct LaunchAlertsSettingsView: View {
         }
         if filter.onlyGoodToWatch {
             text += filter.area == .nearYou
-                ? " The forecast has to be good at the launch pad and where you are."
+                ? " The forecast has to be good at the launch pad and where you are. You also hear about these launches up to 3 days ahead."
                 : " The forecast has to be good at the launch pad."
         }
         return text
