@@ -50,6 +50,18 @@ CREATE TABLE IF NOT EXISTS follows (
 	live      INTEGER NOT NULL,
 	PRIMARY KEY (token, launch_id)
 );
+-- What people wrote in the app's feedback form, until it is emailed.
+CREATE TABLE IF NOT EXISTS feedback (
+	id          INTEGER PRIMARY KEY AUTOINCREMENT,
+	kind        TEXT NOT NULL,
+	message     TEXT NOT NULL,
+	email       TEXT NOT NULL,
+	app_version TEXT NOT NULL,
+	system      TEXT NOT NULL,
+	device      TEXT NOT NULL,
+	at          INTEGER NOT NULL,
+	attempts    INTEGER NOT NULL DEFAULT 0
+);
 `
 
 const (

@@ -20,10 +20,13 @@ const (
 	healthyAge = time.Hour
 )
 
-// API serves the saved launches and signs phones up for notifications.
+// API serves the saved launches, signs phones up for notifications and takes feedback.
 type API struct {
 	store *Store
 	now   func() time.Time
+	// mailer sends feedback on. It is nil without a mail account.
+	mailer        *Mailer
+	feedbackLimit feedbackLimit
 }
 
 func (a *API) Handler() http.Handler {
@@ -31,6 +34,7 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("GET /v1/launches", a.launches)
 	mux.HandleFunc("GET /v1/launches/{id}", a.launch)
 	mux.HandleFunc("PUT /v1/devices", a.device)
+	mux.HandleFunc("POST /v1/feedback", a.feedback)
 	mux.HandleFunc("GET /health", a.health)
 	return mux
 }
@@ -93,6 +97,33 @@ func (a *API) device(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		fail(w, err)
 	default:
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+// feedback keeps what someone wrote in the feedback form, for the mailer to send on.
+func (a *API) feedback(w http.ResponseWriter, r *http.Request) {
+	var feedback Feedback
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxFeedbackBody)).Decode(&feedback); err != nil {
+		sendError(w, http.StatusBadRequest, "unreadable request")
+		return
+	}
+	if err := feedback.validate(); err != nil {
+		sendError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if !a.feedbackLimit.allow(senderOf(r), a.now()) {
+		sendError(w, http.StatusTooManyRequests, "too much feedback today")
+		return
+	}
+	switch err := a.store.AddFeedback(feedback, a.now()); {
+	case errors.Is(err, errFeedbackFull):
+		sendError(w, http.StatusServiceUnavailable, err.Error())
+	case err != nil:
+		fail(w, err)
+	default:
+		a.mailer.Wake()
 		w.Header().Set("Cache-Control", "no-store")
 		w.WriteHeader(http.StatusNoContent)
 	}
