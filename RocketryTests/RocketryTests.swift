@@ -81,6 +81,25 @@ final class WebcastTests: XCTestCase {
         XCTAssertEqual(try details([video(x, live: true), video(youTube, priority: 8)]).featuredVideo?.url, x)
     }
 
+    func testIgnoresLiveMarksLeftOnAfterTheLaunch() throws {
+        let net = Date(timeIntervalSince1970: 1_798_000_000)
+        func featured(hoursAfter hours: Double, launchIsLive: Bool) throws -> LaunchDetailed.VidURL? {
+            let videos = [video(x, live: true), video(youTube, priority: 8)].joined(separator: ",")
+            return try LaunchDetailed.decode(Data(#"{"vid_urls": [\#(videos)], "webcast_live": \#(launchIsLive)}"#.utf8))
+                .removingStaleLiveMarks(net: net, now: net.addingTimeInterval(hours * 60 * 60))
+                .featuredVideo
+        }
+        // Early streams and the launch itself.
+        XCTAssertEqual(try featured(hoursAfter: -3, launchIsLive: false)?.isLive, true)
+        XCTAssertEqual(try featured(hoursAfter: 0.5, launchIsLive: false)?.isLive, true)
+        // A long mission that is still on air.
+        XCTAssertEqual(try featured(hoursAfter: 3, launchIsLive: true)?.isLive, true)
+        // Left on by mistake. The replay that plays in the app is then the better one.
+        XCTAssertEqual(try featured(hoursAfter: 3, launchIsLive: false)?.isLive, false)
+        XCTAssertEqual(try featured(hoursAfter: 96, launchIsLive: true)?.isLive, false)
+        XCTAssertEqual(try featured(hoursAfter: 96, launchIsLive: false)?.url, youTube)
+    }
+
     func testYouTubeIdentifiers() throws {
         func id(_ url: String) throws -> String? { try details([video(url)]).vid_urls[0].youTubeID }
         XCTAssertEqual(try id(youTube), "XXhtGLsOodw")
