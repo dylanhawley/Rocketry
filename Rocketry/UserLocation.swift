@@ -1,0 +1,82 @@
+//
+//  UserLocation.swift
+//  Rocketry
+//
+
+import CoreLocation
+import OSLog
+import SwiftUI
+
+/// Finds out roughly where the user is, for launches near them.
+///
+/// It only looks while the app is open and something depends on it. The place is kept on the phone,
+/// so that the list and reminders work offline, and it is forgotten when nothing needs it.
+@MainActor
+@Observable
+final class UserLocation: NSObject {
+    static let shared = UserLocation()
+    /// Smaller moves are ignored, since they hardly change what can be seen.
+    private static let minMove: CLLocationDistance = 15_000
+
+    private(set) var viewpoint = AppSettings.viewpoint
+    private(set) var isDenied = false
+
+    private let manager = CLLocationManager()
+    private let logger = Logger(subsystem: "com.dhawley.Rocketry", category: "location")
+
+    private override init() {
+        super.init()
+        manager.delegate = self
+        manager.desiredAccuracy = kCLLocationAccuracyReduced
+    }
+
+    /// Looks again where the user is, and asks for permission the first time.
+    func update() {
+        guard AppSettings.usesLocation else { return set(nil) }
+        switch manager.authorizationStatus {
+        case .notDetermined:
+            isDenied = false
+            manager.requestWhenInUseAuthorization()
+        case .denied, .restricted:
+            isDenied = true
+            set(nil)
+        default:
+            isDenied = false
+            manager.requestLocation()
+        }
+    }
+
+    private func set(_ newValue: Viewpoint?) {
+        guard newValue != viewpoint else { return }
+        viewpoint = newValue
+        AppSettings.viewpoint = newValue
+    }
+
+    private func moved(to coordinate: CLLocationCoordinate2D) {
+        guard AppSettings.usesLocation else { return }
+        if let viewpoint, viewpoint.distance(to: coordinate) < Self.minMove { return }
+        set(Viewpoint(coordinate))
+    }
+}
+
+/// Core Location calls its delegate on the thread that made the manager, which is the main thread.
+extension UserLocation: CLLocationManagerDelegate {
+    nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        let isDecided = manager.authorizationStatus != .notDetermined
+        MainActor.assumeIsolated {
+            // It is also called at the start, when nobody has asked for anything yet.
+            if isDecided { update() }
+        }
+    }
+
+    nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        guard let coordinate = locations.last?.coordinate else { return }
+        MainActor.assumeIsolated { moved(to: coordinate) }
+    }
+
+    nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        // The last known place stays in use.
+        let message = error.localizedDescription
+        MainActor.assumeIsolated { logger.error("No location: \(message)") }
+    }
+}

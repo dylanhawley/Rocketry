@@ -72,7 +72,7 @@ struct SolarDay {
     }
 
     /// The low-precision formula of the Astronomical Almanac, good to a small fraction of a degree.
-    private static func sunAltitude(at date: Date, coordinate: CLLocationCoordinate2D) -> Double {
+    static func sunAltitude(at date: Date, coordinate: CLLocationCoordinate2D) -> Double {
         let radians = Double.pi / 180
         // Days since noon UTC on January 1, 2000.
         let days = (date.timeIntervalSince1970 - 946_728_000) / 86_400

@@ -196,22 +196,25 @@ private struct GuideSky: View {
 
 // MARK: - Pages
 
-/// Chooses whose launches to show, because the list leaves out other countries until told otherwise.
+/// Chooses which launches to show, because the list leaves out other countries until told otherwise.
 private struct GuideLaunchSites: View {
-    @AppStorage(AppSettings.onlyUSLaunchesKey, store: AppSettings.store) private var onlyUSLaunches = true
+    @AppStorage(AppSettings.listFilterKey, store: AppSettings.store) private var filter = AppSettings.listFilter
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Show Launches From").font(.headline)
-            Picker("Show Launches From", selection: $onlyUSLaunches) {
-                Text("United States").tag(true)
-                Text("Worldwide").tag(false)
+            Text("Show Launches").font(.headline)
+            Picker("Show Launches", selection: $filter.area) {
+                Text("Near You").tag(LaunchFilter.Area.nearYou)
+                Text("US").tag(LaunchFilter.Area.unitedStates)
+                    .accessibilityLabel("United States")
+                Text("Worldwide").tag(LaunchFilter.Area.worldwide)
             }
             .pickerStyle(.segmented)
-            Text("You can change this in the \(Image(systemName: "ellipsis")) menu above the list.")
+            Text(filter.area == .nearYou
+                 ? "These are launches you could see from where you are. Your location is not sent to Rocketry."
+                 : "You can change this at the top of the list, and choose single states, countries and spaceports.")
                 .font(.footnote)
                 .foregroundStyle(.white.opacity(0.75))
-                .accessibilityLabel("You can change this in the Options menu above the list.")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
@@ -221,8 +224,8 @@ private struct GuideLaunchSites: View {
 
 /// Moves the eye on and off two launches with the real cloud limit.
 private struct GuideGoodToWatch: View {
-    @AppStorage("cloudCoverFilterEnabledKey") private var cloudCoverFilterEnabled = true
-    @AppStorage("maxCloudCoverKey") private var maxCloudCover = 25.0
+    @AppStorage("cloudCoverFilterEnabledKey", store: AppSettings.store) private var cloudCoverFilterEnabled = true
+    @AppStorage("maxCloudCoverKey", store: AppSettings.store) private var maxCloudCover = 25.0
 
     var body: some View {
         VStack(spacing: 10) {
@@ -289,7 +292,7 @@ private struct GuideReminder: View {
             .font(.headline)
             .contentTransition(.opacity)
 
-            Text("This one is only for practice. iOS asks to allow notifications when you set your first real reminder.")
+            Text("This one is only for practice. To be reminded of every launch near you or in a place, go to Settings, then Launch Alerts.")
                 .font(.footnote)
                 .foregroundStyle(.white.opacity(0.75))
         }

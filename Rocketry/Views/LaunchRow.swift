@@ -11,6 +11,8 @@ struct LaunchRow: View {
     var launch: Launch
     /// Overrides whether the launch has a reminder, for the guide.
     var isReminderOn: Bool?
+    /// Overrides whether the forecast at the launch pad alone decides about the eye.
+    var isGoodToWatch: Bool?
     @AppStorage("usePadTimeZone") private var usePadTimeZone: Bool = false
     private let viewingPreferences = ViewingPreferences()
 
@@ -23,7 +25,7 @@ struct LaunchRow: View {
                     .minimumScaleFactor(0.8)
                 Spacer()
                 ReminderBell(launch: launch, isOn: isReminderOn)
-                if viewingPreferences.isGoodToWatch(launch.weather) {
+                if isGoodToWatch ?? viewingPreferences.isGoodToWatch(launch.weather) {
                     Image(systemName: "eye.fill")
                         .imageScale(.small)
                         .shadow(color: .black.opacity(0.7), radius: 2)

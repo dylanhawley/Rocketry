@@ -5,7 +5,9 @@
 //  Created by Dylan Hawley on 12/26/24.
 //
 
+import SwiftData
 import SwiftUI
+import WidgetKit
 
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
@@ -51,6 +53,7 @@ struct SettingsView: View {
                 }
             }
         }
+        .modifier(AlertPermission())
         .preferredColorScheme(.dark)
         .fullScreenCover(isPresented: $showingGuide) {
             GuideView(finishTitle: "Done")
@@ -58,22 +61,85 @@ struct SettingsView: View {
     }
 }
 
+/// Asks to send notifications once Every Launch is no longer off, and turns it off again if they are not allowed.
+///
+/// It belongs around the navigation stack, because `onChange` on a page waits for as long as another page covers it.
+private struct AlertPermission: ViewModifier {
+    @AppStorage(AppSettings.alertFilterKey, store: AppSettings.store) private var filter: LaunchFilter?
+    @State private var showingNotificationsOff = false
+
+    func body(content: Content) -> some View {
+        content
+            .notificationsOffAlert(isPresented: $showingNotificationsOff)
+            .onChange(of: filter == nil) { _, isOff in
+                guard !isOff else { return }
+                Task {
+                    if await !LaunchReminders.shared.requestPermission() {
+                        filter = nil
+                        showingNotificationsOff = true
+                    }
+                }
+            }
+    }
+}
 
 struct LaunchAlertsSettingsView: View {
     @AppStorage(LaunchAlerts.scheduleKey) private var schedule = true
     @AppStorage(LaunchAlerts.webcastKey) private var webcast = false
     @AppStorage(LaunchAlerts.resultKey) private var result = false
+    @AppStorage(AppSettings.alertFilterKey, store: AppSettings.store) private var filter: LaunchFilter?
+    @Query private var launches: [Launch]
+    private let viewingPreferences = ViewingPreferences()
+    private let userLocation = UserLocation.shared
+
+    init() {
+        _launches = Query(filter: Launch.predicate(searchText: "", onlyFutureLaunches: true), sort: \Launch.net)
+    }
 
     var body: some View {
         Form {
+            Section {
+                LabeledContent {
+                    Text("Always")
+                } label: {
+                    Label("Launches I Swipe", systemImage: "bell.fill")
+                }
+                NavigationLink {
+                    AlertFilterView(filter: $filter)
+                } label: {
+                    LabeledContent {
+                        Text(filter?.areaText ?? "Off")
+                    } label: {
+                        Label("Every Launch", systemImage: "location.fill")
+                    }
+                }
+                if filter != nil {
+                    Toggle(isOn: Binding { filter?.onlyGoodToWatch ?? false } set: { filter?.onlyGoodToWatch = $0 }) {
+                        Label("Only When Good to Watch", systemImage: "eye.fill")
+                    }
+                }
+            } header: {
+                Text("Remind Me 30 Minutes Before")
+            } footer: {
+                if let filter {
+                    if filter.area == .nearYou, userLocation.viewpoint == nil {
+                        LocationNote()
+                    } else {
+                        Text(summary(of: filter))
+                    }
+                } else {
+                    Text("Choose Every Launch to be reminded without swiping, such as of all launches near you.")
+                }
+            }
+
             Section {
                 Toggle("Time Changes and Holds", isOn: $schedule)
                 Toggle("Webcast Goes Live", isOn: $webcast)
                 Toggle("Launch Results", isOn: $result)
             } header: {
-                Text("Launches With a Reminder")
+                Text("Also Tell Me About")
             } footer: {
-                Text("To send these alerts, Rocketry's server keeps this device's notification token and the launches you have reminders for. It deletes them when you turn the reminders off, or soon after the launches.")
+                Text("For every launch you are reminded of. To send these alerts, Rocketry's server keeps this device's notification token and those launches, but not your location. It deletes them when you turn the reminders off, or soon after the launches.")
             }
         }
         .navigationTitle("Launch Alerts")
@@ -82,17 +148,36 @@ struct LaunchAlertsSettingsView: View {
             Task { await LaunchAlerts.shared.sync() }
         }
     }
+
+    /// Says which launches the choice covers now, so that its effect is clear.
+    private func summary(of filter: LaunchFilter) -> String {
+        let matcher = LaunchMatcher(
+            filter: filter, thresholds: viewingPreferences.thresholds, viewpoint: userLocation.viewpoint)
+        let codes = LaunchReminders.automaticCodes(among: launches, matcher: matcher)
+        var text = "No launch in the next 10 days matches yet. You will be reminded when one does."
+        if let next = launches.first(where: { codes.contains($0.code) }) {
+            let date = next.net.formatted(.dateTime.weekday(.wide).month().day().hour().minute())
+            text = "Next: \(next.mission.removingParenthesizedText()), \(date)."
+            if codes.count > 1 { text += " \(codes.count - 1) more in the next 10 days." }
+        }
+        if filter.onlyGoodToWatch {
+            text += filter.area == .nearYou
+                ? " The forecast has to be good at the launch pad and where you are."
+                : " The forecast has to be good at the launch pad."
+        }
+        return text
+    }
 }
 
 struct GoodToWatchSettingsView: View {
-    @AppStorage("cloudCoverFilterEnabledKey") private var cloudCoverFilterEnabled: Bool = true
-    @AppStorage("maxCloudCoverKey") private var maxCloudCover: Double = 25
+    @AppStorage("cloudCoverFilterEnabledKey", store: AppSettings.store) private var cloudCoverFilterEnabled: Bool = true
+    @AppStorage("maxCloudCoverKey", store: AppSettings.store) private var maxCloudCover: Double = 25
     
-    @AppStorage("visibilityFilterEnabledKey") private var visibilityFilterEnabled: Bool = true
-    @AppStorage("minVisibilityKey") private var minVisibility: Double = 13
+    @AppStorage("visibilityFilterEnabledKey", store: AppSettings.store) private var visibilityFilterEnabled: Bool = true
+    @AppStorage("minVisibilityKey", store: AppSettings.store) private var minVisibility: Double = 13
     
-    @AppStorage("precipitationFilterEnabledKey") private var precipitationFilterEnabled: Bool = true
-    @AppStorage("maxPrecipitationChanceKey") private var maxPrecipitationChance: Double = 5
+    @AppStorage("precipitationFilterEnabledKey", store: AppSettings.store) private var precipitationFilterEnabled: Bool = true
+    @AppStorage("maxPrecipitationChanceKey", store: AppSettings.store) private var maxPrecipitationChance: Double = 5
     
     // Define default values
     private let defaultCloudCoverFilterEnabled = true
@@ -160,6 +245,11 @@ struct GoodToWatchSettingsView: View {
         }
         .navigationTitle("Good to Watch Conditions")
         .navigationBarTitleDisplayMode(.inline)
+        .onDisappear {
+            // The limits decide about reminders and what the widgets show.
+            WidgetCenter.shared.reloadAllTimelines()
+            Task { await LaunchReminders.shared.update() }
+        }
     }
     
     private func resetToDefaults() {

@@ -238,13 +238,12 @@ final class LaunchStoreTests: XCTestCase {
             launchJSON(id: "nz", net: "2026-12-26T00:00:00Z"),
             launchJSON(id: "us", net: "2026-12-27T00:00:00Z", country: "USA")
         ])
-        XCTAssertEqual(try codes(Launch.predicate(searchText: "")), ["us"])
-        XCTAssertEqual(try codes(Launch.predicate(searchText: "", onlyUSLaunches: false)), ["nz", "us"])
-        XCTAssertEqual(try codes(Launch.predicate(searchText: "rocket lab", onlyUSLaunches: false)), ["nz", "us"])
-        XCTAssertEqual(try codes(Launch.predicate(searchText: "starship", onlyUSLaunches: false)), [])
+        XCTAssertEqual(try codes(Launch.predicate(searchText: "")), ["nz", "us"])
+        XCTAssertEqual(try codes(Launch.predicate(searchText: "rocket lab")), ["nz", "us"])
+        XCTAssertEqual(try codes(Launch.predicate(searchText: "starship")), [])
         XCTAssertEqual(
             try codes(Launch.predicate(
-                searchText: "", onlyUSLaunches: false,
+                searchText: "",
                 endDate: ISO8601DateFormatter().date(from: "2026-12-26T12:00:00Z"))),
             ["nz"])
     }
@@ -461,6 +460,173 @@ final class WeatherSceneTests: XCTestCase {
     }
 }
 
+@MainActor
+final class LaunchFilterTests: XCTestCase {
+    private let now = ISO8601DateFormatter().date(from: "2026-12-27T00:00:00Z")!
+    private let orlando = Viewpoint(CLLocationCoordinate2D(latitude: 28.54, longitude: -81.38))
+    private let atlanta = Viewpoint(CLLocationCoordinate2D(latitude: 33.75, longitude: -84.39))
+
+    private func florida(id: String = "fl", net: String = "2026-12-28T17:00:00Z") throws -> Launch {
+        try launch(launchJSON(
+            id: id, net: net, country: "USA", place: "Cape Canaveral SFS, FL, USA", latitude: 28.56, longitude: -80.58))
+    }
+
+    private func launch(_ json: String) throws -> Launch {
+        Launch(from: try XCTUnwrap(LaunchResultCollection.decode(page([json])).results.first))
+    }
+
+    private func weather(cloudCover: Double) -> WeatherModel {
+        WeatherModel(
+            cloudCover: cloudCover, condition: .clear, symbolName: "sun.max", humidity: 0, isDaylight: true,
+            precipitationChance: 0, temperature: 20, apparentTemperature: 20, uvIndex: 1, visibility: 30_000)
+    }
+
+    private func matcher(_ filter: LaunchFilter, from viewpoint: Viewpoint? = nil) -> LaunchMatcher {
+        LaunchMatcher(filter: filter, thresholds: ViewingThresholds(), viewpoint: viewpoint)
+    }
+
+    func testIsStoredAsText() throws {
+        let filter = LaunchFilter(area: .places, places: ["Florida", "Vandenberg SFB, CA, USA"], onlyGoodToWatch: true)
+        XCTAssertEqual(LaunchFilter(rawValue: filter.rawValue), filter)
+        XCTAssertNil(LaunchFilter(rawValue: "nonsense"))
+        XCTAssertEqual(filter.text, "Florida, Vandenberg SFB · Good to Watch")
+    }
+
+    func testSettingsOfOlderVersionsAreKept() throws {
+        let name = "LaunchFilterTests"
+        let (old, new) = (UserDefaults(suiteName: name + ".old")!, UserDefaults(suiteName: name + ".new")!)
+        defer {
+            old.removePersistentDomain(forName: name + ".old")
+            new.removePersistentDomain(forName: name + ".new")
+        }
+        old.set(60.0, forKey: "maxCloudCoverKey")
+        new.set(false, forKey: "onlyUSLaunches")
+        AppSettings.migrate(from: old, to: new)
+        XCTAssertEqual(new.double(forKey: "maxCloudCoverKey"), 60)
+        XCTAssertEqual(new.string(forKey: AppSettings.listFilterKey).flatMap(LaunchFilter.init)?.area, .worldwide)
+
+        // A later change is not overwritten the next time.
+        new.set(10.0, forKey: "maxCloudCoverKey")
+        AppSettings.migrate(from: old, to: new)
+        XCTAssertEqual(new.double(forKey: "maxCloudCoverKey"), 10)
+    }
+
+    func testAreas() throws {
+        let (us, nz) = (try florida(), try launch(launchJSON(id: "nz")))
+        func matched(_ filter: LaunchFilter) -> [String] { [us, nz].filter(matcher(filter).matches).map(\.code) }
+        XCTAssertEqual(matched(.init(area: .unitedStates)), ["fl"])
+        XCTAssertEqual(matched(.init(area: .worldwide)), ["fl", "nz"])
+        XCTAssertEqual(matched(.init(area: .places, places: ["New Zealand"])), ["nz"])
+        XCTAssertEqual(matched(.init(area: .places, places: ["Florida"])), ["fl"])
+        XCTAssertEqual(matched(.init(area: .places, places: ["Cape Canaveral SFS, FL, USA"])), ["fl"])
+        XCTAssertEqual(matched(.init(area: .nearYou)), [], "The user's place is not known")
+    }
+
+    func testRegionNames() {
+        XCTAssertEqual(LaunchPlace.region(locality: "Vandenberg SFB, CA, USA"), "California")
+        XCTAssertEqual(LaunchPlace.region(locality: "Wallops Island, Virginia, USA"), "Virginia")
+        XCTAssertEqual(LaunchPlace.region(locality: "Jiuquan Satellite Launch Center, People's Republic of China"), "China")
+        XCTAssertEqual(LaunchPlace.region(locality: "Guiana Space Centre, French Guiana"), "French Guiana")
+    }
+
+    func testSpaceportsNamedWithoutACountry() throws {
+        let andoya = try launch(launchJSON(id: "no", country: "NOR", place: "Andøya Spaceport"))
+        XCTAssertEqual(LaunchPlace.region(of: andoya), "Norway")
+        XCTAssertEqual(LaunchPlace.regions(of: [andoya], chosen: ["Andøya Spaceport"]).map(\.name), ["Norway"])
+        XCTAssertTrue(matcher(.init(area: .places, places: ["Norway"])).matches(andoya))
+        XCTAssertEqual(LaunchPlace.region(locality: "Alcântara Space Center, Federative Republic of Brazil"), "Brazil")
+    }
+
+    func testChoosingRegionsAndSpaceports() throws {
+        let kennedy = "Kennedy Space Center, FL, USA", cape = "Cape Canaveral SFS, FL, USA"
+        let launches = [
+            try florida(), try florida(id: "fl2"), try launch(launchJSON(id: "ksc", country: "USA", place: kennedy))
+        ]
+        let region = try XCTUnwrap(LaunchPlace.regions(of: launches).first)
+        XCTAssertEqual(region.name, "Florida")
+        XCTAssertTrue(region.isInUnitedStates)
+        XCTAssertEqual(region.spaceports.map(\.name), [cape, kennedy])
+        XCTAssertEqual(region.launchCount, 3)
+
+        var filter = LaunchFilter(area: .places)
+        filter.toggle(cape, in: region)
+        XCTAssertEqual(filter.places, [cape])
+        filter.toggle(region)
+        XCTAssertEqual(filter.places, ["Florida"])
+        filter.toggle(cape, in: region)
+        XCTAssertEqual(filter.places, [kennedy])
+        filter.toggle(kennedy, in: region)
+        XCTAssertEqual(filter.places, [])
+    }
+
+    func testChosenPlacesWithoutLaunchesAreListed() {
+        let regions = LaunchPlace.regions(of: [], chosen: ["Texas", "Spaceport Kii, Japan"])
+        XCTAssertEqual(regions.map(\.name), ["Japan", "Texas"])
+        XCTAssertEqual(regions.map(\.launchCount), [0, 0])
+        XCTAssertEqual(regions.map(\.isInUnitedStates), [false, true])
+    }
+
+    func testLaunchesAreSeenFromFartherAwayInTheDark() throws {
+        // Atlanta is about 425 miles from Cape Canaveral.
+        let day = try florida(net: "2026-12-28T17:00:00Z")
+        let dusk = try florida(net: "2026-12-28T23:05:00Z")
+        let night = try florida(net: "2026-12-28T05:00:00Z")
+        XCTAssertEqual([day, dusk, night].map(atlanta.canSee), [false, true, false])
+        XCTAssertEqual([day, dusk, night].map(orlando.canSee), [true, true, true])
+    }
+
+    func testDirections() {
+        XCTAssertEqual(orlando.direction(to: CLLocationCoordinate2D(latitude: 28.56, longitude: -80.58)), "east")
+        XCTAssertEqual(orlando.direction(to: atlanta.coordinate), "northwest")
+        XCTAssertEqual(atlanta.direction(to: orlando.coordinate), "southeast")
+        XCTAssertEqual(orlando.direction(to: CLLocationCoordinate2D(latitude: 28.5, longitude: -85)), "west")
+    }
+
+    func testNearYouNeedsAGoodForecastInBothPlaces() throws {
+        let launch = try florida()
+        let near = matcher(.init(area: .nearYou, onlyGoodToWatch: true), from: orlando)
+        let anywhere = matcher(.init(area: .worldwide, onlyGoodToWatch: true), from: orlando)
+        XCTAssertFalse(anywhere.isGoodToWatch(launch, now: now), "There is no forecast yet")
+        launch.weather = weather(cloudCover: 0.1)
+        XCTAssertTrue(anywhere.isGoodToWatch(launch, now: now))
+        XCTAssertFalse(near.isGoodToWatch(launch, now: now))
+        launch.viewerWeather = weather(cloudCover: 0.9)
+        XCTAssertFalse(near.isGoodToWatch(launch, now: now))
+        launch.viewerWeather = weather(cloudCover: 0.1)
+        XCTAssertTrue(near.isGoodToWatch(launch, now: now))
+    }
+
+    func testAutomaticReminders() throws {
+        let soon = try florida(id: "soon")
+        let later = try florida(id: "later", net: "2027-01-20T17:00:00Z")
+        let undated = try florida(id: "undated")
+        undated.net_precision = .day
+        let flown = try florida(id: "flown", net: "2026-12-26T12:00:00Z")
+        let missed = try florida(id: "missed", net: "2026-12-26T12:00:00Z")
+        let launches = [soon, later, undated, flown, missed, try launch(launchJSON(id: "nz", net: "2026-12-28T17:00:00Z"))]
+        let codes = LaunchReminders.automaticCodes(
+            among: launches, matcher: matcher(.init(area: .unitedStates)), previous: ["flown", "nz"], now: now)
+        XCTAssertEqual(codes, ["soon", "flown"])
+        XCTAssertEqual(LaunchReminders.automaticCodes(among: launches, matcher: nil, previous: ["flown"], now: now), [])
+    }
+
+    func testReminderSaysWhereToLook() throws {
+        let launch = try florida()
+        func message(from viewpoint: Viewpoint?) -> (title: String, body: String) {
+            LaunchReminders.message(for: launch, thresholds: ViewingThresholds(), viewpoint: viewpoint)
+        }
+        XCTAssertEqual(message(from: nil).title, "BlackSky Gen-3 7")
+        XCTAssertEqual(message(from: atlanta).title, "BlackSky Gen-3 7")
+        XCTAssertTrue(message(from: orlando).title.hasPrefix("Look east at "))
+        XCTAssertTrue(message(from: orlando).body.hasPrefix("BlackSky Gen-3 7 could be visible"))
+        launch.weather = weather(cloudCover: 0.1)
+        launch.viewerWeather = weather(cloudCover: 0.1)
+        XCTAssertTrue(message(from: orlando).body.hasPrefix("BlackSky Gen-3 7 should be visible"))
+        launch.viewerWeather = weather(cloudCover: 1)
+        XCTAssertEqual(message(from: orlando).title, "BlackSky Gen-3 7")
+    }
+}
+
 // MARK: - Fixtures
 
 final class LaunchSourceTests: XCTestCase {
@@ -552,7 +718,10 @@ private func launchJSON(
     id: String,
     net: String = "2026-12-26T12:45:00Z",
     mission: String = #"{"id": 1, "name": "BlackSky Gen-3 7", "type": "Earth Science", "description": "An imaging satellite.", "orbit": {"id": 8, "name": "Low Earth Orbit", "abbrev": "LEO"}}"#,
-    country: String = "NZL"
+    country: String = "NZL",
+    place: String = "Rocket Lab Launch Complex 1, Mahia Peninsula, New Zealand",
+    latitude: Double = -39.262833,
+    longitude: Double = 177.864469
 ) -> String {
     #"""
     {
@@ -572,10 +741,10 @@ private func launchJSON(
       "pad": {
         "id": 185,
         "name": "Rocket Lab Launch Complex 1B",
-        "latitude": -39.262833,
-        "longitude": 177.864469,
+        "latitude": \#(latitude),
+        "longitude": \#(longitude),
         "country": {"id": 51, "name": "New Zealand", "alpha_2_code": "NZ", "alpha_3_code": "\#(country)"},
-        "location": {"id": 10, "name": "Rocket Lab Launch Complex 1, Mahia Peninsula, New Zealand", "description": "", "timezone_name": "Pacific/Auckland"}
+        "location": {"id": 10, "name": "\#(place)", "description": "", "timezone_name": "Pacific/Auckland"}
       }
     }
     """#

@@ -21,16 +21,27 @@ export default function PrivacyPolicy() {
           " So are the reminders you set, which your device schedules itself after you allow notifications."}{" "}
         Deleting the app deletes them.
       </p>
-      <p>The app does not ask for your location. Forecasts and maps are for the launch sites.</p>
+      {isReleased("1.2.0") ? (
+        <p>
+          The app asks for your approximate location only if you choose launches &quot;Near You&quot;. Your device uses
+          it to work out which launches you could see, and keeps it until you choose something else. It is not sent to
+          our server. Apple receives it to provide the forecast where you are.
+        </p>
+      ) : (
+        <p>The app does not ask for your location. Forecasts and maps are for the launch sites.</p>
+      )}
 
       {isReleased("1.2.0") && (
         <>
           <h2>What our server keeps for launch alerts</h2>
           <p>
-            When you turn on a reminder, the app also asks our server to alert you if that launch changes. For this the
+            When a launch has a reminder, because you turned it on or chose reminders for every launch in an area, the
+            app also asks our server to alert you if that launch changes. For this the
             server stores a notification token, which Apple issues so that alerts reach your device, the launches you
             have reminders for, what you were last told about them, and which alerts you chose. It is used only to send
-            those alerts, through Apple&apos;s notification service.
+            those alerts, through Apple&apos;s notification service. If you chose reminders for launches near you, the
+            list of launches can suggest what part of the world you are in, but the server is not told that you chose
+            this or where you are.
           </p>
           <p>
             A launch is removed when you turn its reminder off, or about a week after it was due. The token is deleted
@@ -60,7 +71,7 @@ export default function PrivacyPolicy() {
         </li>
         <li>
           <a href="https://www.apple.com/legal/privacy/">Apple</a> provides weather forecasts and maps for the launch
-          sites.
+          sites{isReleased("1.2.0") && ", and the forecast where you are if you choose launches near you"}.
         </li>
         <li>
           {isReleased("1.2.0")
