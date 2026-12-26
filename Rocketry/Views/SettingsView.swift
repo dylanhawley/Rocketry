@@ -22,9 +22,13 @@ struct SettingsView: View {
                 
                 Section(header: Text("Information")) {
                     Button { showingGuide = true } label: {
-                        Label("How to Use Rocketry", systemImage: "questionmark.circle")
+                        Label {
+                            // Only the icon takes the button's color, like the links below.
+                            Text("How to Use Rocketry").foregroundStyle(Color.primary)
+                        } icon: {
+                            Image(systemName: "questionmark.circle")
+                        }
                     }
-                    .foregroundStyle(.primary)
                     NavigationLink(destination: AcknowledgementsView()) {
                         Label("Acknowledgements", systemImage: "document")
                     }

@@ -28,7 +28,7 @@ struct GuideView: View {
             case .welcome:
                 "Every upcoming rocket launch, with the sky it is forecast to fly into."
             case .goodToWatch:
-                "An eye marks each launch with a forecast that is good to watch. You decide how much cloud is too much."
+                "An eye marks launches with a good forecast. You set the limits."
             case .reminders:
                 "Swipe left on a launch to be reminded 30 minutes before liftoff. Try it on this one."
             case .launchPage:
@@ -54,19 +54,20 @@ struct GuideView: View {
         VStack(spacing: 0) {
             topBar
             ScrollView {
-                VStack(spacing: 28) {
+                VStack(spacing: 20) {
                     header
                     content
                 }
                 .padding(.horizontal, 24)
-                .padding(.top, 16)
+                .padding(.top, 8)
                 .padding(.bottom, 24)
                 .frame(maxWidth: .infinity)
-                .id(step)
-                .transition(reduceMotion ? AnyTransition.opacity : AnyTransition(.blurReplace))
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
+            // On the scroll view, so that each page starts at its top.
+            .id(step)
+            .transition(reduceMotion ? AnyTransition.opacity : AnyTransition(.blurReplace))
             continueButton
         }
         .foregroundStyle(.white)
@@ -178,7 +179,8 @@ private struct GuideSky: View {
             timeZone: GuideSample.timeZone)
         ZStack {
             SkyView(solarDay: day)
-            StarsView().opacity(Double(step.rawValue) / Double(GuideView.Step.allCases.count - 1))
+            // Faint enough to read text over.
+            StarsView().opacity(0.6 * Double(step.rawValue) / Double(GuideView.Step.allCases.count - 1))
         }
         .accessibilityHidden(true)
     }
@@ -254,7 +256,7 @@ private struct GuideReminder: View {
                 LaunchRow(launch: GuideSample.clear, isReminderOn: isOn)
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
+                    .listRowInsets(EdgeInsets(top: 0, leading: 24, bottom: 0, trailing: 24))
                     .swipeActions(edge: .trailing) {
                         Button {
                             withAnimation { isOn.toggle() }
@@ -269,6 +271,8 @@ private struct GuideReminder: View {
             .scrollDisabled(true)
             .contentMargins(.vertical, 0, for: .scrollContent)
             .frame(height: 120)
+            // Reaches the edges of the screen, so that they don't cut the card off when it moves.
+            .padding(.horizontal, -24)
 
             Label(
                 isOn ? "That's it. A bell marks launches with a reminder." : "Swipe the launch to the left",
@@ -356,15 +360,19 @@ private struct GuideWidgetPicture: View {
         let launch = GuideSample.clear
         let countdown = Countdown(from: .now, to: launch.net)
         VStack(alignment: .leading, spacing: 0) {
-            Text(launch.mission).font(.system(size: 15, weight: .semibold))
+            Text(launch.mission)
+                .font(.system(size: 15, weight: .semibold))
+                .shadow(color: .black.opacity(0.5), radius: 2)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(countdown.number).font(.system(size: 44, weight: .light))
                 Text(countdown.unit).font(.system(size: 13, weight: .semibold))
             }
+            .shadow(color: .black.opacity(0.5), radius: 2)
             Spacer(minLength: 0)
             Image(systemName: "sun.max.fill")
                 .symbolRenderingMode(.multicolor)
                 .font(.system(size: 15))
+                .shadow(color: .black.opacity(0.5), radius: 2)
                 .padding(.bottom, 3)
             Text(launch.net.formatted(.dateTime.month(.abbreviated).day().hour().minute()))
                 .skyTinted()
@@ -372,10 +380,13 @@ private struct GuideWidgetPicture: View {
         }
         .lineLimit(1)
         .minimumScaleFactor(0.8)
-        .shadow(color: .black.opacity(0.3), radius: 2)
         .padding()
         .frame(width: 158, height: 158, alignment: .leading)
-        .background { SkyView(launch: launch, isCompact: true) }
+        .background {
+            SkyView(launch: launch, isCompact: true).overlay {
+                LinearGradient(colors: [.clear, .black.opacity(0.22)], startPoint: .center, endPoint: .bottom)
+            }
+        }
         .clipShape(.rect(cornerRadius: 24, style: .continuous))
         .shadow(color: .black.opacity(0.4), radius: 12, y: 6)
         .accessibilityElement(children: .ignore)
