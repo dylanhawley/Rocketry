@@ -79,7 +79,10 @@ extension LaunchFilter: RawRepresentable {
 
     var rawValue: String {
         let stored = Stored(area: area, places: places.sorted(), onlyGoodToWatch: onlyGoodToWatch)
-        return (try? JSONEncoder().encode(stored)).map { String(decoding: $0, as: UTF8.self) } ?? ""
+        let encoder = JSONEncoder()
+        // Equal filters need equal text, because Swift compares them by it.
+        encoder.outputFormatting = .sortedKeys
+        return (try? encoder.encode(stored)).map { String(decoding: $0, as: UTF8.self) } ?? ""
     }
 }
 
