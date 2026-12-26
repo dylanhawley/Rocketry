@@ -14,6 +14,7 @@ struct LaunchList: View {
     @Namespace private var namespace
     @State private var playing: PlayingWebcast?
     @State private var showingNotificationsOff = false
+    @State private var listHeight: CGFloat = 0
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.modelContext) private var modelContext
     @Environment(\.openURL) private var openURL
@@ -72,8 +73,8 @@ struct LaunchList: View {
                 emptyState
                     // Otherwise a tap anywhere in the row presses its buttons.
                     .buttonStyle(.borderless)
-                    .frame(maxWidth: .infinity)
-                    .containerRelativeFrame(.vertical) { height, _ in height * 0.6 }
+                    // Its own height is the least, so that large text is not cut off.
+                    .frame(maxWidth: .infinity, minHeight: listHeight * 0.8)
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
             }
@@ -100,6 +101,7 @@ struct LaunchList: View {
                 .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         }
         .listStyle(.plain)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { listHeight = $0 }
         .animation(.default, value: futureLaunches)
         .animation(.default, value: pastLaunches)
         .animation(.default, value: liveLaunch)
