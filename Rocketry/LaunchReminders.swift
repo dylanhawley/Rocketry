@@ -35,6 +35,13 @@ final class LaunchReminders {
         return schedule.hasTime && date > now ? date : nil
     }
 
+    /// Whether a reminder turned on now could still notify before the launch.
+    ///
+    /// A launch without a set time counts, because its reminder is scheduled once the time is known.
+    nonisolated static func canRemind(for schedule: LaunchSchedule, now: Date = .now) -> Bool {
+        schedule.net > now && (!schedule.hasTime || fireDate(for: schedule, now: now) != nil)
+    }
+
     /// Turns the reminder on or off. Returns `false` if notifications are not allowed.
     func toggle(for launch: Launch) async -> Bool {
         if codes.contains(launch.code) {

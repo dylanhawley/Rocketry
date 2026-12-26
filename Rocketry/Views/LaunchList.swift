@@ -13,6 +13,7 @@ struct LaunchList: View {
     @Query private var pastLaunches: [Launch]
     @Namespace private var namespace
     @State private var playing: PlayingWebcast?
+    @State private var showingNotificationsOff = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.modelContext) private var modelContext
 
@@ -82,6 +83,7 @@ struct LaunchList: View {
         .animation(.default, value: pastLaunches)
         .animation(.default, value: liveLaunch)
         .missionView(for: $playing)
+        .notificationsOffAlert(isPresented: $showingNotificationsOff)
         .task(id: [scenePhase == .active, onlyUSLaunches]) { await followWebcasts() }
     }
 
@@ -134,6 +136,9 @@ struct LaunchList: View {
             .overlay(
                 NavigationLink("", value: launch).opacity(0)
             )
+            .swipeActions(edge: .trailing) {
+                ReminderSwipeButton(launch: launch, showingDenied: $showingNotificationsOff)
+            }
     }
 
     @ViewBuilder

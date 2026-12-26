@@ -20,6 +20,7 @@ struct LaunchRow: View {
                     .shadow(color: .black.opacity(0.7), radius: 2)
                     .minimumScaleFactor(0.8)
                 Spacer()
+                ReminderBell(launch: launch)
                 if viewingPreferences.isGoodToWatch(launch.weather) {
                     Image(systemName: "eye.fill")
                         .imageScale(.small)

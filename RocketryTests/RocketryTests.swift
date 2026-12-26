@@ -255,6 +255,14 @@ final class LaunchScheduleTests: XCTestCase {
         XCTAssertNil(LaunchReminders.fireDate(for: schedule("2027-01-01T00:00:00Z", .month), now: now))
         XCTAssertNil(LaunchReminders.fireDate(for: schedule("2026-12-31T00:10:00Z", .minute), now: now))
     }
+
+    func testReminderIsOfferedWhileItCanStillNotify() {
+        let now = ISO8601DateFormatter().date(from: "2026-12-31T00:00:00Z")!
+        XCTAssertTrue(LaunchReminders.canRemind(for: schedule("2027-01-01T02:30:00Z", .minute), now: now))
+        XCTAssertTrue(LaunchReminders.canRemind(for: schedule("2027-01-31T00:00:00Z", .month), now: now))
+        XCTAssertFalse(LaunchReminders.canRemind(for: schedule("2026-12-31T00:10:00Z", .minute), now: now))
+        XCTAssertFalse(LaunchReminders.canRemind(for: schedule("2026-12-30T00:00:00Z", .minute), now: now))
+    }
 }
 
 final class CountdownTests: XCTestCase {
