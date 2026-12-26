@@ -198,7 +198,7 @@ struct LaunchList: View {
     private var emptyState: some View {
         if !searchText.isEmpty {
             ContentUnavailableView.search(text: searchText)
-        } else if isRefreshing {
+        } else if isRefreshing, allFutureLaunches.isEmpty, allPastLaunches.isEmpty {
             ProgressView("Loading Launches")
         } else if let refreshError {
             ContentUnavailableView {
