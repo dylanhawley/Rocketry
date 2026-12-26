@@ -37,3 +37,5 @@ CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o deploy/rocketry-api 
 ```
 
 Settings that are secret go in `/etc/rocketry-api.env` in the container.
+
+The public address is `https://api.rocketry.app`. A Cloudflare Tunnel, run by the `cloudflared` service in the same container, connects it to port 8080, so no port is open on the router. Its settings are in `/etc/cloudflared/`. `cloudflared` doesn't update itself: run `apt-get update && apt-get upgrade` in the container now and then.
