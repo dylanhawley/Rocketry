@@ -7,11 +7,12 @@ import SwiftUI
 
 /// The form for bug reports, feature requests and other feedback.
 struct FeedbackView: View {
+    private static let kindKey = "feedbackKind"
     private static let messageKey = "feedbackDraft"
 
     @Environment(\.dismiss) private var dismiss
-    @State private var kind = Feedback.Kind.bug
-    // Kept until it is sent, so that nothing is lost while the phone is offline.
+    // Kept until they are sent, so that nothing is lost while the phone is offline.
+    @AppStorage(kindKey) private var kind = Feedback.Kind.bug
     @AppStorage(messageKey) private var message = ""
     @AppStorage("feedbackEmail") private var email = ""
     @State private var includesDetails = true
@@ -74,6 +75,8 @@ struct FeedbackView: View {
             }
         }
         .scrollDismissesKeyboard(.interactively)
+        // Dragging the keyboard away would otherwise close Settings as well.
+        .interactiveDismissDisabled(focus != nil)
         .disabled(isSending)
         .navigationTitle("Send Feedback")
         .navigationBarTitleDisplayMode(.inline)
@@ -84,6 +87,10 @@ struct FeedbackView: View {
                 } else {
                     Button("Send", action: send).disabled(!feedback.canSend)
                 }
+            }
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { focus = nil }
             }
         }
         .alert("Thank You", isPresented: $showingThanks) {
@@ -108,6 +115,7 @@ struct FeedbackView: View {
                 try await feedback.send()
                 // Not through the view, which may have closed in the meantime.
                 UserDefaults.standard.removeObject(forKey: Self.messageKey)
+                UserDefaults.standard.removeObject(forKey: Self.kindKey)
                 showingThanks = true
             } catch {
                 errorText = error.localizedDescription
