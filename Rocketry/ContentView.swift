@@ -42,10 +42,19 @@ struct ContentView: View {
             // Always says what the list is limited to, so that a short list doesn't look like missing launches.
             .navigationSubtitle(listFilter.text)
             .navigationBarTitleDisplayMode(.large)
+            .background(LargeTitleExpander())
             .refreshable { await refresh(minimumInterval: 60) }
             .preferredColorScheme(.dark)
             .scrollIndicators(.never)
             .toolbar {
+                // The subtitle's own text is tiny under the large title.
+                ToolbarItem(placement: .largeSubtitle) {
+                    Text(listFilter.text)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Picker(selection: $usePadTimeZone, label: Text("Select Timezone")) {
@@ -65,8 +74,8 @@ struct ContentView: View {
                         Label("Show Launches", systemImage: "line.3.horizontal.decrease")
                     }
                     .tint(listFilter.showsEverything ? .white : .accentColor)
-                    .accessibilityValue(listFilter.text)
-                    .accessibilityHint("Chooses which launches to show")
+                    // The bar leaves out an accessibility value.
+                    .accessibilityLabel("Show Launches, \(listFilter.text)")
                 }
                 ToolbarSpacer(.fixed, placement: .bottomBar)
                 DefaultToolbarItem(kind: .search, placement: .bottomBar)
@@ -137,6 +146,19 @@ struct ContentView: View {
             await LaunchReminders.shared.sync(with: launches)
         }
     }
+}
+
+/// Keeps the title large after closing a launch, when it would otherwise stay collapsed above a list at its top.
+private struct LargeTitleExpander: UIViewControllerRepresentable {
+    final class Controller: UIViewController {
+        override func viewIsAppearing(_ animated: Bool) {
+            super.viewIsAppearing(animated)
+            navigationController?.navigationBar.sizeToFit()
+        }
+    }
+
+    func makeUIViewController(context: Context) -> Controller { Controller() }
+    func updateUIViewController(_ controller: Controller, context: Context) {}
 }
 
 #Preview {
