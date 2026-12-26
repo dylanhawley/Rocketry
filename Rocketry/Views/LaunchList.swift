@@ -105,7 +105,9 @@ struct LaunchList: View {
     private var filterButton: some View {
         Button(action: changeFilter) {
             HStack(spacing: 4) {
-                Text(filter.text)
+                Text(filter.areaText)
+                // A symbol stays visible when the names of the places are cut off.
+                if filter.onlyGoodToWatch { Image(systemName: "eye.fill").imageScale(.small) }
                 Image(systemName: "chevron.down").imageScale(.small)
             }
             .font(.body.weight(.semibold))
