@@ -67,6 +67,16 @@ struct LaunchList: View {
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
             }
+            if isEmpty {
+                // In a row of the list, so that it moves along when the list is pulled down.
+                emptyState
+                    // Otherwise a tap anywhere in the row presses its buttons.
+                    .buttonStyle(.borderless)
+                    .frame(maxWidth: .infinity)
+                    .containerRelativeFrame(.vertical) { height, _ in height * 0.6 }
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+            }
             if let liveLaunch, let webcast = LaunchDetails.shared[liveLaunch]?.featuredVideo {
                 liveRow(for: liveLaunch, webcast: webcast)
             }
@@ -82,9 +92,6 @@ struct LaunchList: View {
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
             }
-        }
-        .overlay {
-            if isEmpty { emptyState }
         }
         .navigationDestination(for: Launch.self) { launch in
             LaunchDetailView(launch: launch)
