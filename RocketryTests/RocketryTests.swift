@@ -398,6 +398,15 @@ final class GuideTests: XCTestCase {
     func testSampleLaunchesCanHaveAReminder() {
         XCTAssertTrue(LaunchReminders.canRemind(for: GuideSample.clear.schedule))
     }
+
+    /// Without a path, the guide's picture would only show the glow at the pad.
+    func testNightSampleHasAPathToPicture() throws {
+        let spot = try XCTUnwrap(GuideSample.spot)
+        let input = SpotSceneInput(launch: GuideSample.night, details: nil, spot: spot)
+        XCTAssertFalse(input.isDay)
+        XCTAssertFalse(input.hasOtherPath)
+        XCTAssertEqual(try XCTUnwrap(input.path).boosters.count, 1)
+    }
 }
 
 final class SolarDayTests: XCTestCase {
