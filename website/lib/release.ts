@@ -1,6 +1,6 @@
 /**
  * The version people get from the App Store today. The site only shows features
- * that are in it, so raise this once Apple has released a new version.
+ * that are in it, or marks them as coming soon, so raise this once Apple has released a new version.
  */
 export const APP_STORE_VERSION: string = "1.2.0"
 

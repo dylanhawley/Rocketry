@@ -179,6 +179,21 @@
       linear-gradient(#4a5464, #66727f);
   }
 
+  .path-sky {
+    background: linear-gradient(#17205c, #46478f 45%, #a96f95 72%, #e8a07c 84%);
+  }
+  .path-label {
+    font-size: 26px;
+    font-weight: 600;
+    paint-order: stroke;
+    stroke: rgb(12 14 48 / 0.45);
+    stroke-width: 5px;
+    stroke-linejoin: round;
+  }
+  .path-label:not([fill]) {
+    fill: #fff;
+  }
+
   .legal {
     @apply gutter mx-auto w-full max-w-3xl flex-1 py-12 leading-relaxed text-haze;
   }
