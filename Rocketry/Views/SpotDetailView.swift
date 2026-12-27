@@ -53,17 +53,17 @@ struct SpotDetailView: View {
     // MARK: - Picture
 
     private func picture(_ input: SpotSceneInput) -> some View {
-        SpotSceneView(
-            launch: launch, details: LaunchDetails.shared[launch], spot: spot,
-            style: showsMoment && input.path != nil ? .moment(time) : .longExposure)
-            .frame(maxWidth: .infinity)
-            .containerRelativeFrame(.vertical) { height, _ in height * 0.62 }
-            .overlay(alignment: .bottom) {
-                // Without a path there is nothing that moves.
-                if input.path != nil {
-                    controls(isDay: input.isDay)
-                }
+        VStack(spacing: 12) {
+            SpotSceneView(
+                launch: launch, details: LaunchDetails.shared[launch], spot: spot,
+                style: showsMoment && input.path != nil ? .moment(time) : .longExposure)
+                .frame(maxWidth: .infinity)
+                .containerRelativeFrame(.vertical) { height, _ in height * 0.62 }
+            // Below the picture, since the pad is near its bottom. Without a path there is nothing that moves.
+            if input.path != nil {
+                controls(isDay: input.isDay)
             }
+        }
     }
 
     private func controls(isDay: Bool) -> some View {
@@ -87,7 +87,6 @@ struct SpotDetailView: View {
         .glassEffect(.regular, in: .rect(cornerRadius: 24))
         .frame(maxWidth: 420)
         .padding(.horizontal)
-        .padding(.bottom, 12)
     }
 
     // MARK: - Text

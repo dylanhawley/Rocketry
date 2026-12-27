@@ -481,8 +481,9 @@ private struct PretendSky: View {
                 ],
                 startPoint: .top, endPoint: .bottom)
             if let camera, let horizon = camera.project(bearing: camera.bearing, elevation: 0) {
+                // Moved rather than padded, which would make the whole screen's layout taller.
                 Color(red: 0.05, green: 0.05, blue: 0.1)
-                    .padding(.top, min(max(horizon.y, 0), camera.size.height))
+                    .offset(y: min(max(horizon.y, 0), camera.size.height))
             }
         }
     }

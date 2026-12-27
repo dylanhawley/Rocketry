@@ -297,7 +297,6 @@ extension SpotScenePainter {
         let image = render(scale: scale) { context in
             drawBack(in: context)
             context.saveGState()
-            context.setLineCap(.round)
             context.setBlendMode(.plusLighter)
             if climb.isEmpty {
                 drawPadGlow(1, in: context)
@@ -324,7 +323,6 @@ extension SpotScenePainter {
         Self.draw(back, in: bounds, context)
         context.saveGState()
         context.clip(to: bounds)
-        context.setLineCap(.round)
         context.setBlendMode(.plusLighter)
         if climb.isEmpty {
             drawPadGlow(1, in: context)
@@ -662,6 +660,8 @@ extension SpotScenePainter {
     }
 
     /// Draws a line piece by piece, since its color and width change along the way.
+    ///
+    /// The pieces need flat ends. Their light adds up, so round ones would overlap and turn the color yellow.
     private func strokeLine(
         _ marks: [Mark], in context: CGContext, width: (Mark) -> Double, color: (Mark) -> (color: RGB, alpha: Double)
     ) {
@@ -679,7 +679,6 @@ extension SpotScenePainter {
     /// Draws on a layer of its own and blurs all of it at once.
     private func drawBlurred(radius: Double, in context: CGContext, draw: (CGContext) -> Void) {
         let drawn = render(scale: 1) { layer in
-            layer.setLineCap(.round)
             layer.setBlendMode(.plusLighter)
             draw(layer)
         }
