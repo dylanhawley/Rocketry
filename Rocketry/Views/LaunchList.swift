@@ -15,11 +15,15 @@ struct LaunchList: View {
     @State private var playing: PlayingWebcast?
     @State private var showingNotificationsOff = false
     @State private var showingUndated = false
+    @State private var hasOpened = false
+    /// Whether the list was left where it opens. Only scrolling changes this, not rows that move the heading.
+    @State private var isAtHeading = true
     /// How far the heading is below the place where the list opens.
     @State private var headingOffset: CGFloat = 0
     /// Whether the heading has scrolled under the bar, which then shows the title instead.
     @Binding private var isHeadingHidden: Bool
     @State private var listHeight: CGFloat = 0
+    @State private var barHeight: CGFloat = 0
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.modelContext) private var modelContext
     @Environment(\.openURL) private var openURL
@@ -77,28 +81,47 @@ struct LaunchList: View {
     var body: some View {
         ScrollViewReader { proxy in
             list(proxy: proxy)
-                .onAppear { if headingOffset == 0 { openAtNextLaunch(proxy) } }
+                // Not after closing a launch, which should leave the list where it was.
+                .onAppear {
+                    if !hasOpened { openAtNextLaunch(proxy) }
+                    hasOpened = true
+                }
                 .onChange(of: launchesAbove.map(\.code)) {
                     // A launch that moves above the heading should not push it down, unless someone is looking there.
-                    if abs(headingOffset) < 60 || pastLaunches.isEmpty { openAtNextLaunch(proxy) }
+                    if isAtHeading || pastLaunches.isEmpty { openAtNextLaunch(proxy) }
                 }
+                .onScrollPhaseChange { _, phase in isAtHeading = phase == .idle && abs(headingOffset) < 60 }
                 .onChange(of: filter) { openAtNextLaunch(proxy) }
-                .onChange(of: isSearching) { openAtNextLaunch(proxy) }
+                .onChange(of: searchText) { openAtNextLaunch(proxy) }
         }
     }
 
     private static let headingID = "heading"
 
     private func openAtNextLaunch(_ proxy: ScrollViewProxy) {
+        isAtHeading = true
         proxy.scrollTo(Self.headingID, anchor: .top)
+        // Again after this update, because rows that were just added can still push the heading down.
+        Task { proxy.scrollTo(Self.headingID, anchor: .top) }
     }
 
     private func list(proxy: ScrollViewProxy) -> some View {
         let upcoming = UpcomingLaunches(futureLaunches.filter { $0 != liveLaunch }, isSearching: isSearching)
         return List {
             ForEach(launchesAbove) { row(for: $0) }
-            if !isSearching {
-                heading(proxy: proxy)
+            // The list only finds a row that is out of sight by the identifier that a ForEach gives it.
+            ForEach([Self.headingID], id: \.self) { _ in
+                if isSearching {
+                    // Only marks the top of the search results.
+                    Color.clear
+                        .frame(height: 0)
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
+                        .accessibilityHidden(true)
+                } else {
+                    heading(proxy: proxy)
+                }
             }
             if let refreshError, !isEmpty {
                 Label("Showing saved launches. \(refreshError)", systemImage: "exclamationmark.triangle")
@@ -155,8 +178,17 @@ struct LaunchList: View {
                 .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         }
         .listStyle(.plain)
+        // Rows without content should not take up space.
+        .environment(\.defaultMinListRowHeight, 0)
+        // Otherwise the latest past launch shines through the bar when the list opens.
+        .overlay(alignment: .top) {
+            Color.clear.frame(height: 0).background(.black, ignoresSafeAreaEdges: .top)
+        }
         // Measured from the top of the screen, because the area below the bar shrinks while refreshing.
         .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.top } action: { listHeight = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { barHeight = $0 }
+        // Rows that slide in above the heading would undo the scrolling to it.
+        .transaction(value: launchesAbove.map(\.code)) { $0.animation = nil }
         .animation(.default, value: futureLaunches)
         .animation(.default, value: pastLaunches)
         .animation(.default, value: liveLaunch)
@@ -223,12 +255,13 @@ struct LaunchList: View {
                 Button {
                     withAnimation { proxy.scrollTo(newest.id, anchor: .center) }
                 } label: {
-                    Label(
-                        launchesAbove.count == 1 ? "1 launch in the past week"
-                            : "\(launchesAbove.count) launches in the past week",
-                        systemImage: "chevron.up")
+                    HStack(spacing: 6) {
+                        Image(systemName: "chevron.up").accessibilityHidden(true)
+                        Text(launchesAbove.count == 1 ? "1 launch in the past week"
+                            : "\(launchesAbove.count) launches in the past week")
+                    }
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.secondary)
                         .frame(maxWidth: .infinity)
                         .padding(.top, 10)
                         .contentShape(Rectangle())
@@ -238,16 +271,23 @@ struct LaunchList: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .id(Self.headingID)
         .onGeometryChange(for: CGRect.self) {
             $0.frame(in: .scrollView(axis: .vertical))
         } action: { frame in
-            headingOffset = frame.minY
-            isHeadingHidden = frame.minY < -40 || frame.minY > listHeight
+            // The scroll view starts at the top of the screen, behind the bar.
+            headingOffset = frame.minY - barHeight
+            updateHeadingHidden()
         }
+        // Scrolling fast removes the row before its last position is known. Closing a launch brings it back in place.
+        .onAppear { updateHeadingHidden() }
+        .onDisappear { isHeadingHidden = true }
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
         .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 8, trailing: 20))
+    }
+
+    private func updateHeadingHidden() {
+        isHeadingHidden = headingOffset < -40 || headingOffset + barHeight > listHeight
     }
 
     /// The room needed for the heading to reach the top of the screen above only a few launches.
