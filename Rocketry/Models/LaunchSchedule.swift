@@ -39,6 +39,14 @@ struct LaunchSchedule {
         }
     }
 
+    /// Whether the launch is planned for a day or week, rather than sometime in a month or longer.
+    var hasDate: Bool {
+        switch precision {
+        case .second, .minute, .hour, .morning, .afternoon, .day, .week, nil: return true
+        default: return false
+        }
+    }
+
     /// The date, such as "March 4", "March 2027" or "Q2 2027".
     func dateText(in timeZone: TimeZone) -> String {
         switch precision {
@@ -83,5 +91,26 @@ struct LaunchSchedule {
         formatter.timeZone = timeZone
         formatter.dateFormat = dateFormat
         return formatter.string(from: net)
+    }
+}
+
+/// Upcoming launches, with the ones that have no date yet set apart so that the list can fold them.
+struct UpcomingLaunches {
+    let listed: [Launch]
+    let folded: [Launch]
+
+    /// Folding fewer launches than this would hide them without saving much space.
+    static let minimumFolded = 3
+
+    init(_ launches: [Launch], isSearching: Bool) {
+        let undated = launches.filter { !$0.schedule.hasDate }
+        // A search result should never be hidden, and without dated launches the list would look empty.
+        if isSearching || undated.count < Self.minimumFolded || undated.count == launches.count {
+            listed = launches
+            folded = []
+        } else {
+            listed = launches.filter(\.schedule.hasDate)
+            folded = undated
+        }
     }
 }
