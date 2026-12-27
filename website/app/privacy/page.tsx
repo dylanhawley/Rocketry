@@ -32,6 +32,14 @@ export default function PrivacyPolicy() {
       ) : (
         <p>The app does not ask for your location. Forecasts and maps are for the launch sites.</p>
       )}
+      {isInPrivacyPolicy("1.3.0") && (
+        <p>
+          If you look for a launch&apos;s path in the sky, the app asks to use the camera, your location and, while that
+          screen is open, your exact location. They let it draw the path over what the camera sees and point at the
+          launch pad. The camera picture is not recorded, and neither the picture nor your exact location is stored or
+          sent anywhere.
+        </p>
+      )}
 
       {isInPrivacyPolicy("1.2.0") && (
         <>

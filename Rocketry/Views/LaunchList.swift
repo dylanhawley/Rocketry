@@ -14,6 +14,7 @@ struct LaunchList: View {
     @Namespace private var namespace
     @State private var playing: PlayingWebcast?
     @State private var showingNotificationsOff = false
+    @State private var showingUndated = false
     @State private var listHeight: CGFloat = 0
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.modelContext) private var modelContext
@@ -80,7 +81,14 @@ struct LaunchList: View {
             if let liveLaunch, let webcast = LaunchDetails.shared[liveLaunch]?.featuredVideo {
                 liveRow(for: liveLaunch, webcast: webcast)
             }
-            ForEach(futureLaunches.filter { $0 != liveLaunch }) { row(for: $0) }
+            let upcoming = UpcomingLaunches(futureLaunches.filter { $0 != liveLaunch }, isSearching: !searchText.isEmpty)
+            ForEach(upcoming.listed) { row(for: $0) }
+            if !upcoming.folded.isEmpty {
+                undatedToggle(count: upcoming.folded.count)
+                if showingUndated {
+                    ForEach(upcoming.folded) { row(for: $0) }
+                }
+            }
             if !pastLaunches.isEmpty {
                 Section("Past Launches") {
                     ForEach(pastLaunches.filter { $0 != liveLaunch }) { row(for: $0) }
@@ -151,6 +159,35 @@ struct LaunchList: View {
 
     private func row(for launch: Launch) -> some View {
         styled(LaunchRow(launch: launch, isGoodToWatch: matcher.isGoodToWatch(launch)), for: launch)
+    }
+
+    /// Shows or hides the launches that have no date yet, which would otherwise push the past ones out of reach.
+    private func undatedToggle(count: Int) -> some View {
+        Button {
+            withAnimation { showingUndated.toggle() }
+        } label: {
+            HStack {
+                Text("\(count) More Without a Set Date")
+                    .font(.system(size: 16, weight: .semibold))
+                Spacer()
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .rotationEffect(.degrees(showingUndated ? 180 : 0))
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal)
+            .frame(minHeight: 54)
+            // Plain, like the cards it hides.
+            .background(SkyView(solarDay: nil, scene: .clear, isCompact: true))
+            .cornerRadius(15)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(showingUndated ? "Expanded" : "Collapsed")
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+        .listRowInsets(EdgeInsets(top: 5, leading: 16, bottom: 5, trailing: 16))
     }
 
     /// Lays out a row and links it to the launch's page.
