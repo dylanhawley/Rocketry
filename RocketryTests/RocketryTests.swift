@@ -1023,6 +1023,20 @@ final class FeedbackTests: XCTestCase {
 
 @MainActor
 final class FlightPathTests: XCTestCase {
+    func testScreenAngleLeadsToThingsOutOfView() {
+        let place = CLLocationCoordinate2D(latitude: 28.5, longitude: -80.8)
+        let north = SkyPoint(time: 0, altitude: 0, above: place.destination(distance: 20_000, bearing: 0), from: place)
+        func angle(facing bearing: Double) -> Double {
+            SkyCamera(bearing: bearing, pitch: 0, verticalAngle: 60, size: CGSize(width: 400, height: 800))
+                .screenAngle(to: north)
+        }
+        XCTAssertEqual(cos(angle(facing: 270)), 1, accuracy: 0.01, "To the right")
+        XCTAssertEqual(cos(angle(facing: 90)), -1, accuracy: 0.01, "To the left")
+        let high = SkyPoint(time: 0, altitude: 50_000, above: place.destination(distance: 10_000, bearing: 0), from: place)
+        let level = SkyCamera(bearing: 0, pitch: 0, verticalAngle: 60, size: CGSize(width: 400, height: 800))
+        XCTAssertEqual(sin(level.screenAngle(to: high)), -1, accuracy: 0.01, "Up")
+    }
+
     private let slc40 = CLLocationCoordinate2D(latitude: 28.5619, longitude: -80.5774)
     private let vandenberg = CLLocationCoordinate2D(latitude: 34.632, longitude: -120.611)
     private let elsewhere = CLLocationCoordinate2D(latitude: -39.262833, longitude: 177.864469)

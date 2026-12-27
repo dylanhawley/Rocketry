@@ -55,6 +55,13 @@ struct SkyCamera: Equatable {
         project(bearing: point.bearing, elevation: point.elevation)
     }
 
+    /// Which way on screen something lies that can be anywhere around the camera, in radians.
+    /// 0 is to the right and a quarter turn is down.
+    func screenAngle(to point: SkyPoint) -> Double {
+        let seen = rotation * Self.direction(bearing: point.bearing, elevation: point.elevation)
+        return atan2(-seen.y, seen.x)
+    }
+
     /// The direction that a place on screen shows, in degrees.
     func direction(at point: CGPoint) -> (bearing: Double, elevation: Double) {
         let seen = SIMD3((point.x - size.width / 2) / focalLength, (size.height / 2 - point.y) / focalLength, -1)

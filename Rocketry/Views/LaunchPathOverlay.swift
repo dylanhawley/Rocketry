@@ -85,6 +85,13 @@ struct LaunchPathScene {
         return max(flight.path.duration, flight.descents.map(\.landing).max() ?? 0)
     }
 
+    /// The rocket on its most likely way, or `nil` when it can't be seen.
+    func rocket(at time: TimeInterval) -> SkyPoint? {
+        guard let path = flights.first?.path, time >= 0, time <= path.duration else { return nil }
+        let rocket = path.climbPoint(at: time, from: viewer)
+        return rocket.elevation > 0 ? rocket : nil
+    }
+
     var distanceText: String { Self.text(forDistance: padDistance) }
     /// Such as "14 miles east".
     var placeText: String { "\(distanceText) \(Self.direction(of: padBearing))" }
@@ -139,6 +146,7 @@ struct LaunchPathOverlay: View {
             drawBoosterLabel(in: context, size: size)
             drawMarkerLabel(in: context, size: size)
             drawRocket(in: context)
+            drawPointer(in: context, size: size)
         }
         .allowsHitTesting(false)
     }
@@ -411,6 +419,36 @@ struct LaunchPathOverlay: View {
                 drawFlame(at: place, radius: 18, color: Self.mint, strength: strength(of: index), in: context)
             }
         }
+    }
+
+    /// Points to the rocket at the edge of the screen when it has flown out of the picture.
+    private func drawPointer(in context: GraphicsContext, size: CGSize) {
+        guard let flightTime, let rocket = scene.rocket(at: flightTime) else { return }
+        // Leaves room for what is at the top and bottom of the screen.
+        let area = CGRect(x: 40, y: 190, width: max(size.width - 80, 1), height: max(size.height - 460, 1))
+        if let place = camera.project(rocket), CGRect(origin: .zero, size: size).contains(place) { return }
+
+        let angle = camera.screenAngle(to: rocket)
+        let (dx, dy) = (cos(angle), sin(angle))
+        let reach = min(
+            area.width / 2 / max(abs(dx), 0.001),
+            area.height / 2 / max(abs(dy), 0.001))
+        let place = CGPoint(x: area.midX + dx * reach, y: area.midY + dy * reach)
+
+        let disc = Path(ellipseIn: CGRect(x: place.x - 23, y: place.y - 23, width: 46, height: 46))
+        context.fill(disc, with: .color(.black.opacity(0.5)))
+        context.stroke(disc, with: .color(.white.opacity(0.3)), lineWidth: 1)
+        var arrow = Path()
+        arrow.move(to: CGPoint(x: -10, y: 0))
+        arrow.addLine(to: CGPoint(x: 11, y: 0))
+        arrow.move(to: CGPoint(x: 3, y: -8))
+        arrow.addLine(to: CGPoint(x: 11, y: 0))
+        arrow.addLine(to: CGPoint(x: 3, y: 8))
+        var turned = context
+        turned.translateBy(x: place.x, y: place.y)
+        turned.rotate(by: .radians(angle))
+        turned.addFilter(.shadow(color: .launchPad, radius: 6))
+        turned.stroke(arrow, with: .color(.launchPad), style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
     }
 
     private func spot(on points: [SkyPoint], at time: TimeInterval) -> CGPoint? {

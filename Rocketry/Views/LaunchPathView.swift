@@ -306,9 +306,13 @@ private enum SkyGuidance: Equatable {
     case raise, lower
     case inView
 
-    init(camera: SkyCamera?, scene: LaunchPathScene?, previous: SkyGuidance) {
+    init(camera: SkyCamera?, scene: LaunchPathScene?, previous: SkyGuidance, isFollowingRocket: Bool) {
         guard let camera, let scene, camera.size.width > 0 else {
             self = .finding
+            return
+        }
+        if isFollowingRocket {
+            self = .inView
             return
         }
         // Coming into view takes a little more than staying there, so that the cards don't flicker.
@@ -372,7 +376,8 @@ private struct SkyLayer: View {
 
     var body: some View {
         let camera = tracker.camera
-        let newGuidance = SkyGuidance(camera: camera, scene: scene, previous: guidance)
+        let newGuidance = SkyGuidance(
+            camera: camera, scene: scene, previous: guidance, isFollowingRocket: isFollowingRocket)
 
         ZStack {
             if SkyTracker.hasCamera {
@@ -399,6 +404,12 @@ private struct SkyLayer: View {
         .onChange(of: newGuidance, initial: true) {
             withAnimation(.smooth(duration: 0.3)) { guidance = newGuidance }
         }
+    }
+
+    /// While the rocket is in the sky, an arrow leads to it instead of to the launch pad.
+    private var isFollowingRocket: Bool {
+        guard let scene, let time = flightTime(at: .now) else { return false }
+        return scene.rocket(at: time) != nil
     }
 
     /// `nil` before the preview was used, so that nothing hides the pad.

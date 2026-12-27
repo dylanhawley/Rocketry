@@ -50,9 +50,16 @@ struct SpotListCard: View {
 struct SpotListView: View {
     let launch: Launch
     @State private var order = Order.best
-    @State private var position = MapCameraPosition.automatic
+    @State private var position: MapCameraPosition
     /// The spot whose pin was tapped.
     @State private var selection: ViewingSpot.ID?
+
+    init(launch: Launch) {
+        self.launch = launch
+        // Starts close to the launch site. The spots farther away would make the others overlap.
+        _position = State(initialValue: .region(MKCoordinateRegion(
+            center: launch.location.coordinate, latitudinalMeters: 60_000, longitudinalMeters: 60_000)))
+    }
 
     private enum Order {
         case best, nearest
