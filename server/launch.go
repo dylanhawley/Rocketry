@@ -54,6 +54,16 @@ type Landing struct {
 	Attempt *bool `json:"attempt"`
 	// Type is "RTLS" for a return to the launch site.
 	Type *Abbrev `json:"type"`
+	// DownrangeDistance is in kilometers from the pad.
+	DownrangeDistance *float64         `json:"downrange_distance,omitempty"`
+	LandingLocation   *LandingLocation `json:"landing_location,omitempty"`
+}
+
+// LandingLocation is a ship or a landing zone. Ships have no coordinates.
+type LandingLocation struct {
+	Abbrev    *string  `json:"abbrev"`
+	Latitude  *float64 `json:"latitude"`
+	Longitude *float64 `json:"longitude"`
 }
 
 type Mission struct {

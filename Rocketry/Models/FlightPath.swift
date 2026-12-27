@@ -241,9 +241,14 @@ struct FlightProfile: Sendable {
             (280, 139.8, 410), (300, 146.5, 477), (340, 156.3, 623), (380, 163.3, 790), (420, 170, 979), (460, 176.1, 1198),
             (500, 179, 1455)
         ]),
-        descent: siteLanding.descent,
+        // The way back was not measured. It is that of a Falcon 9, moved to join the climb.
+        descent: FlightTrack([
+            (147, 56.3, 63), (170, 82.8, 88), (190, 100, 100), (210, 111, 100), (230, 117, 92), (250, 118, 81),
+            (270, 116, 70), (290, 110, 59), (310, 100, 48), (330, 86.9, 37), (350, 69.5, 26), (370, 48.4, 15),
+            (390, 31.5, 7), (410, 16.4, 3), (430, 6.9, 1), (450, 1.9, 0.2), (468, 0, 0)
+        ]),
         separation: 147,
-        returnBurns: siteLanding.returnBurns)
+        returnBurns: [163...228, 379...389, 443...468])
 
     /// Starship with a booster that flies back to the tower: Flight 15, 2026.
     static let starship = FlightProfile(

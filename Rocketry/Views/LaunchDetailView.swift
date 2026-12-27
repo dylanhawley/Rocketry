@@ -49,6 +49,10 @@ struct LaunchDetailView: View {
                     // Launch details
                     VStack(alignment: .leading) {
                         MissionDetailsView(launch: launch)
+                        if showsPath {
+                            LaunchPathCard(launch: launch)
+                            SpotListCard(launch: launch)
+                        }
                         PadMapView(location: launch.location, visibility: launch.weather?.visibility)
                         launch.weather.map { ConditionsView(weather: $0) }
                         footer
@@ -65,6 +69,12 @@ struct LaunchDetailView: View {
         .task { await LaunchDetails.shared.follow(launch) }
         .missionView(for: $playing)
         .task(id: photoSource) { await loadPhoto() }
+    }
+
+    /// Whether the launch is close enough to look for its path in the sky, or is flying right now.
+    private var showsPath: Bool {
+        guard launch.net > .now.addingTimeInterval(-10 * 60) else { return false }
+        return launch.schedule.hasTime || launch.net < .now.addingTimeInterval(30 * 24 * 60 * 60)
     }
 
     /// The space above the watch button, inside the scroll view.

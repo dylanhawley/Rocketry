@@ -983,3 +983,235 @@ final class FeedbackTests: XCTestCase {
         XCTAssertEqual(Feedback.SendError(statusCode: 503), .unavailable)
     }
 }
+
+@MainActor
+final class FlightPathTests: XCTestCase {
+    private let slc40 = CLLocationCoordinate2D(latitude: 28.5619, longitude: -80.5774)
+    private let vandenberg = CLLocationCoordinate2D(latitude: 34.632, longitude: -120.611)
+    private let elsewhere = CLLocationCoordinate2D(latitude: -39.262833, longitude: 177.864469)
+    private let stAugustine = CLLocationCoordinate2D(latitude: 29.857, longitude: -81.2659)
+
+    private let profiles: [(name: String, profile: FlightProfile)] = [
+        ("other", .other), ("shipLanding", .shipLanding), ("siteLanding", .siteLanding), ("highOrbit", .highOrbit),
+        ("heavy", .heavy), ("starship", .starship)
+    ]
+
+    private func makeLaunch(
+        vehicle: String = "Falcon 9", mission: String, orbit: String = "LEO", from pad: CLLocationCoordinate2D
+    ) throws -> Launch {
+        let json = launchJSON(id: "a", latitude: pad.latitude, longitude: pad.longitude)
+        let launch = Launch(from: try XCTUnwrap(LaunchResultCollection.decode(page([json])).results.first))
+        launch.vehicle = vehicle
+        launch.mission = mission
+        launch.orbit = orbit
+        return launch
+    }
+
+    private func details(landings: [String]) throws -> LaunchDetailed {
+        let stages = landings.map { #"{"type": "Core", "landing": \#($0)}"# }.joined(separator: ",")
+        return try LaunchDetailed.decode(Data(#"{"vid_urls": [], "rocket": {"launcher_stage": [\#(stages)]}}"#.utf8))
+    }
+
+    private let shipLanding = #"{"attempt": true, "type": {"abbrev": "ASDS"}, "downrange_distance": 640.5, "landing_location": {"abbrev": "ASOG", "latitude": null, "longitude": null}}"#
+    private let siteLanding = #"{"attempt": true, "type": {"abbrev": "RTLS"}, "downrange_distance": 0, "landing_location": {"abbrev": "LZ-1", "latitude": 28.485833, "longitude": -80.544444}}"#
+
+    private func headings(_ mission: String, orbit: String = "LEO", from pad: CLLocationCoordinate2D) -> [Double] {
+        FlightPath.headings(vehicle: "Falcon 9", mission: mission, details: "", orbit: orbit, pad: pad)
+    }
+
+    /// The distance in meters on a round Earth, which is what the paths are laid out on.
+    private func distance(_ a: CLLocationCoordinate2D, _ b: CLLocationCoordinate2D) -> Double {
+        let radians = Double.pi / 180
+        let latitudeTurn = sin((b.latitude - a.latitude) * radians / 2)
+        let longitudeTurn = sin((b.longitude - a.longitude) * radians / 2)
+        let part = latitudeTurn * latitudeTurn
+            + cos(a.latitude * radians) * cos(b.latitude * radians) * longitudeTurn * longitudeTurn
+        return 2 * 6_371_000 * asin(part.squareRoot())
+    }
+
+    // MARK: Directions
+
+    func testHeadingAllowsForTheEarthsRotation() {
+        // The hazard area that the Space Force published for Starlink 10-50 points to 40.9 degrees.
+        XCTAssertEqual(FlightPath.heading(inclination: 53.16, latitude: 28.56), 40.8, accuracy: 0.2)
+    }
+
+    func testHeadingsOfKnownMissions() throws {
+        let transfer = headings("Some Satellite", orbit: "GTO", from: slc40)
+        XCTAssertEqual(transfer.count, 1)
+        XCTAssertEqual(try XCTUnwrap(transfer.first), 90, accuracy: 0.5)
+
+        let starlink15 = headings("Starlink Group 15-18", from: vandenberg)
+        XCTAssertEqual(starlink15.count, 1)
+        XCTAssertEqual(try XCTUnwrap(starlink15.first), 158, accuracy: 0.5)
+
+        let starlink17 = headings("Starlink Group 17-9", from: vandenberg)
+        XCTAssertEqual(starlink17.count, 1)
+        XCTAssertEqual(try XCTUnwrap(starlink17.first), 192, accuracy: 0.5)
+    }
+
+    func testStarlinkCanLeaveFloridaInTwoDirections() throws {
+        let both = headings("Starlink Group 6-98", from: slc40)
+        XCTAssertEqual(both.count, 2)
+        XCTAssertEqual(try XCTUnwrap(both.first), 125.4, accuracy: 0.2)
+        XCTAssertEqual(try XCTUnwrap(both.last), 54.6, accuracy: 0.2)
+        XCTAssertEqual(FlightPath.paths(for: try makeLaunch(mission: "Starlink Group 6-98", from: slc40)).count, 2)
+    }
+
+    func testUnknownMissionsAndSitesHaveNoPath() throws {
+        XCTAssertEqual(headings("Secret", from: slc40), [])
+        XCTAssertEqual(headings("Starlink Group 99-1", from: slc40), [])
+        XCTAssertEqual(headings("Starlink Group 6-98", from: elsewhere), [])
+        XCTAssertTrue(FlightPath.paths(for: try makeLaunch(mission: "Secret", from: slc40)).isEmpty)
+        XCTAssertTrue(FlightPath.paths(for: try makeLaunch(mission: "Starlink Group 6-98", from: elsewhere)).isEmpty)
+    }
+
+    // MARK: The view
+
+    func testPadAcrossTheRiverIsAtTheHorizon() {
+        let spaceViewPark = CLLocationCoordinate2D(latitude: 28.6145, longitude: -80.8048)
+        let pad = SkyPoint(time: 0, altitude: 0, above: slc40, from: spaceViewPark)
+        XCTAssertEqual(pad.bearing, 104.7, accuracy: 0.2)
+        XCTAssertEqual(pad.elevation, 0, accuracy: 0.2)
+        XCTAssertEqual(pad.distance, 22_960, accuracy: 50)
+    }
+
+    func testRocketRisesAboveTheHorizonLaterFromFarAway() throws {
+        let launch = try makeLaunch(mission: "Crew-14", from: slc40)
+        let path = try XCTUnwrap(FlightPath.paths(for: launch, details: details(landings: [siteLanding])).first)
+        XCTAssertTrue(path.boosters.contains(where: \.isOnGround))
+        let first = try XCTUnwrap(path.climb(from: stAugustine, step: 1).firstVisible)
+        XCTAssertGreaterThanOrEqual(first.time, 30)
+        XCTAssertLessThanOrEqual(first.time, 45)
+    }
+
+    // MARK: Boosters
+
+    func testReturningBoosterEndsAtItsLandingZone() throws {
+        let launch = try makeLaunch(mission: "Crew-14", from: slc40)
+        let path = try XCTUnwrap(FlightPath.paths(for: launch, details: details(landings: [siteLanding])).first)
+        XCTAssertEqual(path.boosters.count, 1)
+        let booster = try XCTUnwrap(path.boosters.first)
+        XCTAssertEqual(booster.name, "LZ-1")
+
+        let zone = CLLocationCoordinate2D(latitude: 28.485833, longitude: -80.544444)
+        XCTAssertLessThan(distance(try XCTUnwrap(path.landingPlace(of: booster)), zone), 100)
+        // Seen from the zone itself, the last point is right there.
+        let last = try XCTUnwrap(path.descent(of: booster, from: zone).last)
+        XCTAssertEqual(last.altitude, 0, accuracy: 0.001)
+        XCTAssertLessThan(last.distance, 100)
+    }
+
+    func testBoosterLandsOnItsShip() throws {
+        let launch = try makeLaunch(mission: "Starlink Group 10-50", from: slc40)
+        let path = try XCTUnwrap(FlightPath.paths(for: launch, details: details(landings: [shipLanding])).first)
+        let booster = try XCTUnwrap(path.boosters.first)
+        XCTAssertEqual(booster.name, "ASOG")
+        XCTAssertFalse(booster.isOnGround)
+        XCTAssertEqual(distance(slc40, try XCTUnwrap(path.landingPlace(of: booster))), 640_500, accuracy: 1_000)
+        XCTAssertEqual(try XCTUnwrap(path.descent(of: booster, from: slc40).last).altitude, 0, accuracy: 0.001)
+    }
+
+    func testBoosterThatIsNotRecoveredHasNoWayBack() throws {
+        let launch = try makeLaunch(mission: "Starlink Group 10-50", from: slc40)
+        let expended = try details(landings: [#"{"attempt": false, "type": null, "landing_location": null}"#])
+        XCTAssertEqual(FlightPath.paths(for: launch, details: expended).map(\.boosters.count), [0])
+    }
+
+    func testTracksAreContinuous() {
+        for (name, profile) in profiles {
+            for track in [profile.climb, profile.descent].compactMap({ $0 }) {
+                let positions = track.times(step: 1).map { track.position(at: $0) }
+                for (before, after) in zip(positions, positions.dropFirst()) {
+                    XCTAssertLessThanOrEqual(abs(after.altitude - before.altitude), 5_000, name)
+                    XCTAssertLessThanOrEqual(abs(after.downrange - before.downrange), 10_000, name)
+                }
+            }
+        }
+    }
+
+    // MARK: The camera
+
+    private func makeCamera(bearing: Double, pitch: Double) -> SkyCamera {
+        SkyCamera(bearing: bearing, pitch: pitch, verticalAngle: 60, size: CGSize(width: 390, height: 844))
+    }
+
+    func testCameraShowsWhereItPointsInTheMiddle() throws {
+        for (bearing, pitch) in [(0.0, 0.0), (104.7, 12.0), (270.0, -20.0), (359.0, 60.0)] {
+            let camera = makeCamera(bearing: bearing, pitch: pitch)
+            let middle = try XCTUnwrap(camera.project(bearing: bearing, elevation: pitch))
+            XCTAssertEqual(middle.x, 195, accuracy: 0.001)
+            XCTAssertEqual(middle.y, 422, accuracy: 0.001)
+            XCTAssertEqual(camera.turn(to: bearing), 0, accuracy: 0.001)
+            XCTAssertEqual(camera.pitch, pitch, accuracy: 0.001)
+        }
+    }
+
+    func testCameraPlacesThingsToTheRightAndAbove() throws {
+        let place = try XCTUnwrap(makeCamera(bearing: 90, pitch: 0).project(bearing: 100, elevation: 10))
+        XCTAssertGreaterThan(place.x, 195)
+        XCTAssertLessThan(place.y, 422)
+    }
+
+    func testDirectionReversesProjection() throws {
+        let camera = makeCamera(bearing: 355, pitch: 15)
+        for (bearing, elevation) in [(355.0, 15.0), (5.0, 3.0), (340.0, 30.0), (350.0, -8.0)] {
+            let place = try XCTUnwrap(camera.project(bearing: bearing, elevation: elevation))
+            let direction = camera.direction(at: place)
+            XCTAssertEqual(SkyCamera.turn(from: bearing, to: direction.bearing), 0, accuracy: 0.001)
+            XCTAssertEqual(direction.elevation, elevation, accuracy: 0.001)
+        }
+    }
+
+    func testThingsBehindTheCameraAreNotOnScreen() {
+        let camera = makeCamera(bearing: 90, pitch: 0)
+        XCTAssertNil(camera.project(bearing: 270, elevation: 0))
+        XCTAssertNil(camera.project(bearing: 180, elevation: 0), "Right beside it")
+        XCTAssertNil(camera.project(bearing: 230, elevation: 20))
+    }
+
+    func testTurnsTakeTheShortWayAcrossNorth() {
+        XCTAssertEqual(SkyCamera.turn(from: 350, to: 10), 20, accuracy: 0.001)
+        XCTAssertEqual(SkyCamera.turn(from: 10, to: 350), -20, accuracy: 0.001)
+        XCTAssertEqual(SkyCamera.turn(from: 90, to: 100), 10, accuracy: 0.001)
+        XCTAssertEqual(makeCamera(bearing: 350, pitch: 0).turn(to: 10), 20, accuracy: 0.001)
+    }
+
+    // MARK: Viewing spots
+
+    func testViewingSpots() {
+        let spots = ViewingSpot.all
+        XCTAssertGreaterThanOrEqual(spots.count, 20)
+        XCTAssertEqual(Set(spots.map(\.id)).count, spots.count)
+        for spot in spots {
+            XCTAssertLessThan(spot.distance(to: slc40), 250_000, spot.name)
+        }
+    }
+
+    func testClosedSpotsAreLeftOut() throws {
+        let gantry = "ksc-gantry-lc39"
+        let lc39a = CLLocationCoordinate2D(latitude: 28.6083, longitude: -80.6043)
+        let near39A = ViewingSpot.spots(for: try makeLaunch(mission: "Crew-14", from: lc39a)).map(\.id)
+        XCTAssertFalse(near39A.isEmpty)
+        XCTAssertFalse(near39A.contains(gantry), "It is next to the pad")
+        XCTAssertTrue(ViewingSpot.spots(for: try makeLaunch(mission: "Crew-14", from: slc40)).map(\.id).contains(gantry))
+        XCTAssertTrue(ViewingSpot.spots(for: try makeLaunch(mission: "Crew-14", from: vandenberg)).isEmpty)
+    }
+
+    // MARK: Decoding
+
+    func testDecodesLandings() throws {
+        let landings = try details(landings: [shipLanding, siteLanding, "null"]).boosterLandings
+        XCTAssertEqual(landings.map { $0.type?.abbrev }, ["ASDS", "RTLS"])
+        XCTAssertEqual(landings.map(\.downrange_distance), [640.5, 0])
+        XCTAssertEqual(landings.map { $0.landing_location?.abbrev }, ["ASOG", "LZ-1"])
+        XCTAssertEqual(landings.map { $0.landing_location?.latitude }, [nil, 28.485833])
+        XCTAssertEqual(landings.map { $0.landing_location?.longitude }, [nil, -80.544444])
+    }
+
+    func testDecodesDetailsWithoutARocket() throws {
+        let detailed = try LaunchDetailed.decode(Data(#"{"vid_urls": []}"#.utf8))
+        XCTAssertNil(detailed.rocket)
+        XCTAssertTrue(detailed.boosterLandings.isEmpty)
+    }
+}

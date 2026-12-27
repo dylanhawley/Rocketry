@@ -249,3 +249,40 @@ func TestKeepsPlannedLandings(t *testing.T) {
 		t.Errorf("the landing is missing from %s", data)
 	}
 }
+
+func TestDetailSaysWhereBoostersLand(t *testing.T) {
+	const (
+		ship = `{"attempt":true,"type":{"abbrev":"ASDS"},"downrange_distance":611.5,` +
+			`"landing_location":{"abbrev":"ASOG","latitude":null,"longitude":null}}`
+		zone = `{"attempt":true,"type":{"abbrev":"RTLS"},"downrange_distance":0,` +
+			`"landing_location":{"abbrev":"LZ-40","latitude":28.563438,"longitude":-80.575262}}`
+		old = `{"attempt":true,"type":{"abbrev":"RTLS"}}`
+	)
+	// A page of Launch Library's with one launch.
+	page := func(landing string) Page {
+		page, err := decodePage([]byte(`{"results":[{"id":"a","name":"Falcon 9 | a","status":{"abbrev":"Go"},
+			"last_updated":"2026-12-26T12:00:00Z","net":"2026-12-26T13:00:00Z","launch_service_provider":{"name":"SpaceX"},
+			"rocket":{"configuration":{"name":"Falcon 9"},"launcher_stage":[{"type":"Core","landing":` + landing + `}]},
+			"pad":{"name":"SLC-40","latitude":28.56,"longitude":-80.58,"location":{"name":"Florida"}}}]}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return page
+	}
+	for name, landing := range map[string]string{"ship": ship, "landing zone": zone} {
+		t.Run(name, func(t *testing.T) {
+			store := newStore(t)
+			// A launch stored before the landing place was kept.
+			save(t, store, now, page(old))
+			if changes := save(t, store, now, page(landing)); len(changes) != 0 {
+				t.Errorf("a landing place is not a change to tell people about: %v", changes)
+			}
+			response := httptest.NewRecorder()
+			api := &API{store: store, now: func() time.Time { return now }}
+			api.Handler().ServeHTTP(response, httptest.NewRequest("GET", "/v1/launches/a", nil))
+			if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), `"landing":`+landing) {
+				t.Errorf("status %d, the landing is missing from %s", response.Code, response.Body)
+			}
+		})
+	}
+}
