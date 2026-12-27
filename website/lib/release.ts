@@ -2,7 +2,7 @@
  * The version people get from the App Store today. The site only shows features
  * that are in it, so raise this once Apple has released a new version.
  */
-export const APP_STORE_VERSION: string = "1.1.0"
+export const APP_STORE_VERSION: string = "1.2.0"
 
 export const APP_STORE_URL = "https://apps.apple.com/us/app/rocketry-live-launch-tracker/id6738462173"
 

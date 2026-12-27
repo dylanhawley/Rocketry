@@ -22,9 +22,9 @@ export default function Hero() {
         <div className="hero-phone mx-auto w-full max-w-[380px]">
           <Image
             src="/screens/launch-list.webp"
-            alt="Rocketry's list of upcoming launches. Each launch shows the sky forecast for its time, and an eye marks the one that is good to watch."
+            alt="Rocketry's list of upcoming launches. Each launch shows the sky forecast for its time, and an eye marks the ones that are good to watch."
             width={760}
-            height={1497}
+            height={1498}
             priority
           />
         </div>

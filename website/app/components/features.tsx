@@ -8,7 +8,14 @@ const allFeatures = [
     description: "Play the webcast in the app, with the countdown and flight plan from fueling to landing beside it.",
   },
   {
+    since: "1.2.0",
+    title: "Build your own alerts",
+    description:
+      "Choose by rocket, booster return, place, or what is good to watch near you. Rocketry tells you 30 minutes before liftoff, and when the time changes.",
+  },
+  {
     since: "1.1.0",
+    until: "1.2.0",
     title: "Get a reminder",
     description:
       "Pick a launch and get a notification 30 minutes before liftoff. If the launch time moves, so does the reminder.",
@@ -25,7 +32,13 @@ const allFeatures = [
     description: "Every launch has its rocket, orbit, status and a short summary of what it is carrying.",
   },
   {
+    since: "1.2.0",
+    title: "Find any launch",
+    description: "Show launches by place, search for one, or scroll down for past ones.",
+  },
+  {
     since: "1.0.0",
+    until: "1.2.0",
     title: "Search and look back",
     description: "Find launches by searching, and scroll down for past ones.",
   },
@@ -47,9 +60,9 @@ export default function Features() {
             <div className="mt-12 flex items-center gap-6">
               <Image
                 src="/screens/widget.webp"
-                alt="Rocketry's Home Screen widget, counting down one day to Thuraya 4-NGS."
-                width={439}
-                height={439}
+                alt="Rocketry's Home Screen widget, counting down one hour to Starlink Group 15-21."
+                width={399}
+                height={399}
 
                 className="w-36 shrink-0 rounded-[22%] sm:w-44"
               />
