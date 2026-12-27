@@ -359,7 +359,8 @@ extension SpotScenePainter {
         context.saveGState()
         context.clip(to: ground)
         if hasWater {
-            drawPixels(from: horizon, to: height, cell: cell, in: context, color: water)
+            // Ripples are finer than the sky, so in a large picture they need smaller cells to not look like blocks.
+            drawPixels(from: horizon, to: height, cell: isCompact ? cell : 1.5, in: context, color: water)
         } else {
             drawGrass(from: horizon, in: context)
         }
@@ -426,7 +427,7 @@ extension SpotScenePainter {
     private func water(bearing: Double, elevation: Double) -> RGB {
         let depth = max(-elevation, 0.02)
         let distance = 1 / tan(depth * .pi / 180)
-        let ripple = Self.cloudNoise(bearing * 2.2, distance * 2.4 + 40) - 0.5
+        let ripple = Self.cloudNoise(bearing * 0.9, distance * 2.4 + 40) - 0.5
         let mirrored = abs(depth * 1.15 + ripple * 7 * Self.smoothstep(0, 9, depth)) + 0.4
         let reflection = sky(bearing: bearing + ripple * 3, elevation: mirrored, clouds: 0.3)
         let color = mix(reflection, light.top, amount: 0.36 + 0.25 * Self.smoothstep(2, 30, depth))
