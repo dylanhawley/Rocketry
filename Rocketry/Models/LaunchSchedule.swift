@@ -104,8 +104,8 @@ struct UpcomingLaunches {
 
     init(_ launches: [Launch], isSearching: Bool) {
         let undated = launches.filter { !$0.schedule.hasDate }
-        // A search result should never be hidden.
-        if isSearching || undated.count < Self.minimumFolded {
+        // A search result should never be hidden, and without dated launches the list would look empty.
+        if isSearching || undated.count < Self.minimumFolded || undated.count == launches.count {
             listed = launches
             folded = []
         } else {

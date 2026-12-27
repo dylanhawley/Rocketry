@@ -294,6 +294,13 @@ final class LaunchScheduleTests: XCTestCase {
         XCTAssertTrue(UpcomingLaunches(Array(launches.dropLast()), isSearching: false).folded.isEmpty)
     }
 
+    func testNothingIsFoldedWithoutDatedLaunches() throws {
+        let launches = try upcomingLaunches([.month, .month, .quarter1, .year])
+        let upcoming = UpcomingLaunches(launches, isSearching: false)
+        XCTAssertEqual(upcoming.listed.count, 4)
+        XCTAssertTrue(upcoming.folded.isEmpty)
+    }
+
     private func upcomingLaunches(_ precisions: [NetPrecision]) throws -> [Launch] {
         let json = precisions.indices.map { launchJSON(id: "\($0)") }
         let launches = try LaunchResultCollection.decode(page(json)).results.map { Launch(from: $0) }

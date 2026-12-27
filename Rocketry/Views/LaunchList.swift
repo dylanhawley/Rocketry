@@ -84,7 +84,7 @@ struct LaunchList: View {
             let upcoming = UpcomingLaunches(futureLaunches.filter { $0 != liveLaunch }, isSearching: !searchText.isEmpty)
             ForEach(upcoming.listed) { row(for: $0) }
             if !upcoming.folded.isEmpty {
-                undatedToggle(count: upcoming.folded.count, isAfterOthers: !upcoming.listed.isEmpty)
+                undatedToggle(count: upcoming.folded.count)
                 if showingUndated {
                     ForEach(upcoming.folded) { row(for: $0) }
                 }
@@ -162,12 +162,12 @@ struct LaunchList: View {
     }
 
     /// Shows or hides the launches that have no date yet, which would otherwise push the past ones out of reach.
-    private func undatedToggle(count: Int, isAfterOthers: Bool) -> some View {
+    private func undatedToggle(count: Int) -> some View {
         Button {
             withAnimation { showingUndated.toggle() }
         } label: {
             HStack {
-                Text(isAfterOthers ? "\(count) More Without a Set Date" : "\(count) Without a Set Date")
+                Text("\(count) More Without a Set Date")
                     .font(.system(size: 16, weight: .semibold))
                 Spacer()
                 Image(systemName: "chevron.down")
