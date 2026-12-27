@@ -260,11 +260,11 @@ struct LaunchList: View {
                         Text(launchesAbove.count == 1 ? "1 launch in the past week"
                             : "\(launchesAbove.count) launches in the past week")
                     }
-                        .font(.subheadline)
-                        .foregroundStyle(Color.secondary)
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 10)
-                        .contentShape(Rectangle())
+                    .font(.subheadline)
+                    .foregroundStyle(Color.secondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 10)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.borderless)
                 .accessibilityHint("Scrolls up to past launches")
