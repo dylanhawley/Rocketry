@@ -4,7 +4,7 @@ export default function PrivacyPolicy() {
   return (
     <main className="legal">
       <h1>Privacy Policy</h1>
-      <p>Last updated: December 26, 2026</p>
+      <p>Last updated: December 27, 2026</p>
 
       <h2>The short version</h2>
       <p>

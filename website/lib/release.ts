@@ -10,7 +10,7 @@ export const APP_STORE_URL = "https://apps.apple.com/us/app/rocketry-live-launch
  * The version that the privacy policy describes. It can be ahead of the App Store: the policy has to cover
  * a version as soon as it is sent to Apple for review.
  */
-export const PRIVACY_VERSION: string = "1.2.0"
+export const PRIVACY_VERSION: string = "1.3.0"
 
 /** Whether a feature that arrived in `version` is on the App Store. */
 export function isReleased(version: string): boolean {
