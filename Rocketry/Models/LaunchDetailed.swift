@@ -17,6 +17,12 @@ struct LaunchDetailed: Decodable {
     let net: Date?
     let net_precision: Abbreviated?
     let status: Abbreviated?
+    let rocket: Rocket?
+
+    /// The planned landings of the first stage and side boosters, as far as they are assigned.
+    var boosterLandings: [Rocket.Landing] {
+        rocket?.launcher_stage?.compactMap(\.landing) ?? []
+    }
 
     /// The videos with a usable link, best first.
     ///
@@ -61,6 +67,30 @@ struct LaunchDetailed: Decodable {
 
     struct Abbreviated: Decodable {
         let abbrev: String
+    }
+
+    struct Rocket: Decodable {
+        let launcher_stage: [Stage]?
+
+        struct Stage: Decodable {
+            let landing: Landing?
+        }
+
+        struct Landing: Decodable {
+            let attempt: Bool?
+            /// "RTLS" for a return to the launch site and "ASDS" for a ship.
+            let type: Abbreviated?
+            /// Kilometers from the pad.
+            let downrange_distance: Double?
+            let landing_location: Place?
+        }
+
+        struct Place: Decodable {
+            let abbrev: String?
+            /// Ships have no coordinates.
+            let latitude: Double?
+            let longitude: Double?
+        }
     }
 
     struct Photo: Decodable {

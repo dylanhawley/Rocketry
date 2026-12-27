@@ -314,6 +314,9 @@ private struct GuideLaunchPage: View {
                     symbol: "cloud.sun.fill", title: "The sky at liftoff",
                     text: "Clouds and rain in the forecast, drawn behind the page.")
                 GuideRow(
+                    symbol: "arkit", title: "Its path in the sky",
+                    text: "Point your phone to see where it will fly, and find good places to watch.")
+                GuideRow(
                     symbol: "play.fill", title: "The webcast",
                     text: "Watch the launch live, or the replay afterward.")
             }

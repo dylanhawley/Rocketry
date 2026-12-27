@@ -33,6 +33,11 @@ struct AcknowledgementsView: View {
                 Text("We gather space flight data from Launch Library 2, an open-source initiative maintained by The Space Devs")
             }
             Section {
+                Link("flight-replay", destination: URL(string: "https://github.com/egnaro9/flight-replay")!)
+                Link("SpaceX Telemetry Data", destination: URL(string: "https://github.com/shahar603/Telemetry-Data")!)
+                Text("Launch paths are estimated from flights that these projects measured from webcasts")
+            }
+            Section {
                 Text("Thank you for supporting Rocketry. We hope you enjoy using this app as much as we enjoyed building it!")
                 .multilineTextAlignment(.leading)
             }
