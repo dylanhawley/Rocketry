@@ -26,6 +26,7 @@ struct ContentView: View {
     @State private var path: [Launch] = []
     @State private var isRefreshing = false
     @State private var refreshError: String?
+    @State private var isHeadingHidden = false
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -34,26 +35,26 @@ struct ContentView: View {
                 filter: listFilter,
                 isRefreshing: isRefreshing,
                 refreshError: refreshError,
+                isHeadingHidden: $isHeadingHidden,
                 changeFilter: { showingFilter = true }
             )
             // At the bottom of the screen on iPhone, like in Apple Weather.
             .searchable(text: $searchText, placement: .toolbar, prompt: "Search Launches")
             .navigationTitle("Launches")
-            // Always says what the list is limited to, so that a short list doesn't look like missing launches.
-            .navigationSubtitle(listFilter.text)
-            .navigationBarTitleDisplayMode(.large)
-            .background(LargeTitleExpander())
+            // The list has its own large title, because the system's only fits at the very top, above past launches.
+            .navigationBarTitleDisplayMode(.inline)
             .refreshable { await refresh(minimumInterval: 60) }
             .preferredColorScheme(.dark)
             .scrollIndicators(.never)
             .toolbar {
-                // The subtitle's own text is tiny under the large title.
-                ToolbarItem(placement: .largeSubtitle) {
-                    Text(listFilter.text)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                ToolbarItem(placement: .principal) {
+                    VStack(spacing: 0) {
+                        Text("Launches").font(.headline)
+                        Text(listFilter.text).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    .opacity(isHeadingHidden || !searchText.isEmpty ? 1 : 0)
+                    .animation(.easeInOut(duration: 0.2), value: isHeadingHidden)
+                    .accessibilityHidden(!isHeadingHidden && searchText.isEmpty)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
@@ -146,19 +147,6 @@ struct ContentView: View {
             await LaunchReminders.shared.sync(with: launches)
         }
     }
-}
-
-/// Keeps the title large after closing a launch, when it would otherwise stay collapsed above a list at its top.
-private struct LargeTitleExpander: UIViewControllerRepresentable {
-    final class Controller: UIViewController {
-        override func viewIsAppearing(_ animated: Bool) {
-            super.viewIsAppearing(animated)
-            navigationController?.navigationBar.sizeToFit()
-        }
-    }
-
-    func makeUIViewController(context: Context) -> Controller { Controller() }
-    func updateUIViewController(_ controller: Controller, context: Context) {}
 }
 
 #Preview {
