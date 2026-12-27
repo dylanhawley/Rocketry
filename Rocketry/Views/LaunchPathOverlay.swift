@@ -291,8 +291,9 @@ struct LaunchPathOverlay: View {
         guard let descents = scene.flights.first?.descents, let descent = descents.first else { return }
         // On the way down, near where it lands, as long as that is on screen.
         let wanted = descent.start + (descent.landing - descent.start) * 0.85
+        // The label is above that point, and has to stay below the compass.
         let area = CGRect(origin: .zero, size: size).insetBy(dx: 24, dy: 0)
-            .intersection(CGRect(x: 0, y: 230, width: size.width, height: max(size.height - 430, 0)))
+            .intersection(CGRect(x: 0, y: 280, width: size.width, height: max(size.height - 480, 0)))
         var nearest: (place: CGPoint, gap: Double)?
         for point in descent.points {
             let gap = abs(point.time - wanted)
