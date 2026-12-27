@@ -201,7 +201,7 @@ struct LaunchPathView: View {
                 CardText(title: "Raise your phone", text: "\(scene.padName) is on the horizon in front of you.").glassCard()
             case .lower:
                 CardText(title: "Lower your phone", text: "\(scene.padName) is on the horizon in front of you.").glassCard()
-            case .inView:
+            case .inView, .following:
                 VStack(alignment: .trailing, spacing: 12) {
                     lineUpButton
                     FlightCard(
@@ -305,6 +305,8 @@ private enum SkyGuidance: Equatable {
     case turn(isRight: Bool, isBehind: Bool)
     case raise, lower
     case inView
+    /// The rocket is in the sky, wherever the phone points.
+    case following
 
     init(camera: SkyCamera?, scene: LaunchPathScene?, previous: SkyGuidance, isFollowingRocket: Bool) {
         guard let camera, let scene, camera.size.width > 0 else {
@@ -312,7 +314,7 @@ private enum SkyGuidance: Equatable {
             return
         }
         if isFollowingRocket {
-            self = .inView
+            self = .following
             return
         }
         // Coming into view takes a little more than staying there, so that the cards don't flicker.
