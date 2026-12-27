@@ -15,15 +15,7 @@ struct LaunchList: View {
     @State private var playing: PlayingWebcast?
     @State private var showingNotificationsOff = false
     @State private var showingUndated = false
-    @State private var hasOpened = false
-    /// Whether the list was left where it opens. Only scrolling changes this, not rows that move the heading.
-    @State private var isAtHeading = true
-    /// How far the heading is below the place where the list opens.
-    @State private var headingOffset: CGFloat = 0
-    /// Whether the heading has scrolled under the bar, which then shows the title instead.
-    @Binding private var isHeadingHidden: Bool
     @State private var listHeight: CGFloat = 0
-    @State private var barHeight: CGFloat = 0
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.modelContext) private var modelContext
     @Environment(\.openURL) private var openURL
@@ -41,7 +33,6 @@ struct LaunchList: View {
         filter: LaunchFilter = LaunchFilter(),
         isRefreshing: Bool = false,
         refreshError: String? = nil,
-        isHeadingHidden: Binding<Bool> = .constant(false),
         changeFilter: @escaping () -> Void = {}
     ) {
         self.searchText = searchText
@@ -49,7 +40,6 @@ struct LaunchList: View {
         self.changeFilter = changeFilter
         self.isRefreshing = isRefreshing
         self.refreshError = refreshError
-        _isHeadingHidden = isHeadingHidden
 
         let oldest = Calendar.current.date(byAdding: .day, value: -LaunchResultCollection.historyDays, to: Date())
         _allFutureLaunches = Query(
@@ -69,60 +59,8 @@ struct LaunchList: View {
 
     private var isEmpty: Bool { futureLaunches.isEmpty && pastLaunches.isEmpty }
 
-    private var isSearching: Bool { !searchText.isEmpty }
-
-    /// The past launches above the heading, oldest first, so that scrolling up goes back in time.
-    ///
-    /// Search results have them at the end instead, because there they would be out of sight.
-    private var launchesAbove: [Launch] {
-        isSearching ? [] : pastLaunches.reversed().filter { $0 != liveLaunch }
-    }
-
     var body: some View {
-        ScrollViewReader { proxy in
-            list(proxy: proxy)
-                // Not after closing a launch, which should leave the list where it was.
-                .onAppear {
-                    if !hasOpened { openAtNextLaunch(proxy) }
-                    hasOpened = true
-                }
-                .onChange(of: launchesAbove.map(\.code)) {
-                    // A launch that moves above the heading should not push it down, unless someone is looking there.
-                    if isAtHeading || pastLaunches.isEmpty { openAtNextLaunch(proxy) }
-                }
-                .onScrollPhaseChange { _, phase in isAtHeading = phase == .idle && abs(headingOffset) < 60 }
-                .onChange(of: filter) { openAtNextLaunch(proxy) }
-                .onChange(of: searchText) { openAtNextLaunch(proxy) }
-        }
-    }
-
-    private static let headingID = "heading"
-
-    private func openAtNextLaunch(_ proxy: ScrollViewProxy) {
-        isAtHeading = true
-        proxy.scrollTo(Self.headingID, anchor: .top)
-        // Again after this update, because rows that were just added can still push the heading down.
-        Task { proxy.scrollTo(Self.headingID, anchor: .top) }
-    }
-
-    private func list(proxy: ScrollViewProxy) -> some View {
-        let upcoming = UpcomingLaunches(futureLaunches.filter { $0 != liveLaunch }, isSearching: isSearching)
-        return List {
-            ForEach(launchesAbove) { row(for: $0) }
-            // The list only finds a row that is out of sight by the identifier that a ForEach gives it.
-            ForEach([Self.headingID], id: \.self) { _ in
-                if isSearching {
-                    // Only marks the top of the search results.
-                    Color.clear
-                        .frame(height: 0)
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets())
-                        .accessibilityHidden(true)
-                } else {
-                    heading(proxy: proxy)
-                }
-            }
+        List {
             if let refreshError, !isEmpty {
                 Label("Showing saved launches. \(refreshError)", systemImage: "exclamationmark.triangle")
                     .font(.footnote)
@@ -143,6 +81,7 @@ struct LaunchList: View {
             if let liveLaunch, let webcast = LaunchDetails.shared[liveLaunch]?.featuredVideo {
                 liveRow(for: liveLaunch, webcast: webcast)
             }
+            let upcoming = UpcomingLaunches(futureLaunches.filter { $0 != liveLaunch }, isSearching: !searchText.isEmpty)
             ForEach(upcoming.listed) { row(for: $0) }
             if !upcoming.folded.isEmpty {
                 undatedToggle(count: upcoming.folded.count, isAfterOthers: !upcoming.listed.isEmpty)
@@ -150,7 +89,7 @@ struct LaunchList: View {
                     ForEach(upcoming.folded) { row(for: $0) }
                 }
             }
-            if isSearching, !pastLaunches.isEmpty {
+            if !pastLaunches.isEmpty {
                 Section("Past Launches") {
                     ForEach(pastLaunches.filter { $0 != liveLaunch }) { row(for: $0) }
                 }
@@ -161,15 +100,6 @@ struct LaunchList: View {
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
             }
-            if !launchesAbove.isEmpty {
-                // Lets a short list open at the heading as well.
-                Color.clear
-                    .frame(height: spaceBelow(rowCount: upcoming.listed.count + (liveLaunch == nil ? 0 : 1)))
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
-                    .accessibilityHidden(true)
-            }
         }
         .navigationDestination(for: Launch.self) { launch in
             LaunchDetailView(launch: launch)
@@ -178,17 +108,8 @@ struct LaunchList: View {
                 .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         }
         .listStyle(.plain)
-        // Rows without content should not take up space.
-        .environment(\.defaultMinListRowHeight, 0)
-        // Otherwise the latest past launch shines through the bar when the list opens.
-        .overlay(alignment: .top) {
-            Color.clear.frame(height: 0).background(.black, ignoresSafeAreaEdges: .top)
-        }
         // Measured from the top of the screen, because the area below the bar shrinks while refreshing.
         .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.top } action: { listHeight = $0 }
-        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { barHeight = $0 }
-        // Rows that slide in above the heading would undo the scrolling to it.
-        .transaction(value: launchesAbove.map(\.code)) { $0.animation = nil }
         .animation(.default, value: futureLaunches)
         .animation(.default, value: pastLaunches)
         .animation(.default, value: liveLaunch)
@@ -238,61 +159,6 @@ struct LaunchList: View {
 
     private func row(for launch: Launch) -> some View {
         styled(LaunchRow(launch: launch, isGoodToWatch: matcher.isGoodToWatch(launch)), for: launch)
-    }
-
-    /// The list's title, with the past launches above it and the upcoming ones below.
-    private func heading(proxy: ScrollViewProxy) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("Launches")
-                .font(.largeTitle.bold())
-                .accessibilityAddTraits(.isHeader)
-            // Always says what the list is limited to, so that a short list doesn't look like missing launches.
-            Text(filter.text)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-            if let newest = launchesAbove.last {
-                Button {
-                    withAnimation { proxy.scrollTo(newest.id, anchor: .center) }
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "chevron.up").accessibilityHidden(true)
-                        Text(launchesAbove.count == 1 ? "1 launch in the past week"
-                            : "\(launchesAbove.count) launches in the past week")
-                    }
-                        .font(.subheadline)
-                        .foregroundStyle(Color.secondary)
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 10)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.borderless)
-                .accessibilityHint("Scrolls up to past launches")
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: CGRect.self) {
-            $0.frame(in: .scrollView(axis: .vertical))
-        } action: { frame in
-            // The scroll view starts at the top of the screen, behind the bar.
-            headingOffset = frame.minY - barHeight
-            updateHeadingHidden()
-        }
-        // Scrolling fast removes the row before its last position is known. Closing a launch brings it back in place.
-        .onAppear { updateHeadingHidden() }
-        .onDisappear { isHeadingHidden = true }
-        .listRowSeparator(.hidden)
-        .listRowBackground(Color.clear)
-        .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 8, trailing: 20))
-    }
-
-    private func updateHeadingHidden() {
-        isHeadingHidden = headingOffset < -40 || headingOffset + barHeight > listHeight
-    }
-
-    /// The room needed for the heading to reach the top of the screen above only a few launches.
-    private func spaceBelow(rowCount: Int) -> CGFloat {
-        max(0, listHeight - 300 - CGFloat(rowCount) * 130)
     }
 
     /// Shows or hides the launches that have no date yet, which would otherwise push the past ones out of reach.
