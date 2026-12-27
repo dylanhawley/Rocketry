@@ -271,6 +271,36 @@ final class LaunchScheduleTests: XCTestCase {
         XCTAssertEqual(schedule("2027-01-01T00:00:00Z", .day).timeText(in: newYork), "Time TBD")
     }
 
+    func testOnlyLaunchesPlannedForADayOrWeekHaveADate() {
+        for precision: NetPrecision? in [.minute, .morning, .day, .week, nil] {
+            XCTAssertTrue(schedule("2027-01-31T00:00:00Z", precision).hasDate)
+        }
+        for precision: NetPrecision in [.month, .quarter1, .half1, .year, .fiscalYear] {
+            XCTAssertFalse(schedule("2027-01-31T00:00:00Z", precision).hasDate)
+        }
+    }
+
+    func testUndatedLaunchesAreFolded() throws {
+        let launches = try upcomingLaunches([.minute, .month, .quarter1, .day, .year])
+        let upcoming = UpcomingLaunches(launches, isSearching: false)
+        XCTAssertEqual(upcoming.listed.map(\.code), ["0", "3"])
+        XCTAssertEqual(upcoming.folded.map(\.code), ["1", "2", "4"])
+    }
+
+    func testNothingIsFoldedInSearchResultsOrShortLists() throws {
+        let launches = try upcomingLaunches([.minute, .month, .quarter1, .day, .year])
+        XCTAssertTrue(UpcomingLaunches(launches, isSearching: true).folded.isEmpty)
+        XCTAssertEqual(UpcomingLaunches(launches, isSearching: true).listed.map(\.code), ["0", "1", "2", "3", "4"])
+        XCTAssertTrue(UpcomingLaunches(Array(launches.dropLast()), isSearching: false).folded.isEmpty)
+    }
+
+    private func upcomingLaunches(_ precisions: [NetPrecision]) throws -> [Launch] {
+        let json = precisions.indices.map { launchJSON(id: "\($0)") }
+        let launches = try LaunchResultCollection.decode(page(json)).results.map { Launch(from: $0) }
+        for (launch, precision) in zip(launches, precisions) { launch.net_precision = precision }
+        return launches
+    }
+
     func testReminderNeedsAKnownFutureTime() {
         let now = ISO8601DateFormatter().date(from: "2026-12-31T00:00:00Z")!
         XCTAssertEqual(
