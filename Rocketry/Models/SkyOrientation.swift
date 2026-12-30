@@ -28,12 +28,12 @@ struct SkyOrientation {
 
     /// How long it takes to go over to the compass's own north when the camera loses track, in seconds.
     private static let settling = 3.0
-    /// How long the camera's agreement with the gyroscope is remembered, in seconds.
-    private static let strayMemory = 2.0
-    /// How far apart the two can be before the camera isn't believed, and when it is again. Fast turns alone
-    /// give a few degrees, because the two don't measure at quite the same moment.
+    /// How long a difference between the camera's turns and the gyroscope's is remembered, in seconds. It is long
+    /// enough to notice slow turns, and short enough to forget the gyroscope's own drift.
+    private static let strayMemory = 10.0
+    /// How far apart the two can be before the camera isn't believed. Fast turns alone give a few degrees,
+    /// because the two don't measure at quite the same moment.
     private static let strayLimit = 12 * Double.pi / 180
-    private static let agreeLimit = 4 * Double.pi / 180
 
     /// Whether the camera has nothing to follow, so that only the compass is used.
     private(set) var usesCompassAlone = false
@@ -46,7 +46,8 @@ struct SkyOrientation {
     private var lastView: simd_double3x3?
     /// How much more the camera turned than the gyroscope lately.
     private var strayed = 0.0
-    private var isStray = false
+    /// The camera's chance to show that it follows turns again, once it isn't believed.
+    private var trial: Trial?
 
     /// Takes in one camera frame.
     /// - Parameters:
@@ -59,10 +60,10 @@ struct SkyOrientation {
     mutating func update(
         view: simd_double3x3, isTracking: Bool, compass: Compass?, elapsed: TimeInterval, keepsNorth: Bool
     ) -> simd_double3x3? {
-        compare(view: view, with: compass, elapsed: elapsed)
+        compare(view: view, isTracking: isTracking, with: compass, elapsed: elapsed)
         if let compass { heard += compass.trust * elapsed }
 
-        guard isTracking, !isStray else {
+        guard isTracking, trial == nil else {
             usesCompassAlone = true
             north.fade(elapsed)
             guard let compass, heard >= NorthEstimate.enough else { return nil }
@@ -88,13 +89,54 @@ struct SkyOrientation {
 
     /// Notices when the camera misses turns that the gyroscope feels, or sees turns that didn't happen. It can say
     /// that it is tracking all the same.
-    private mutating func compare(view: simd_double3x3, with compass: Compass?, elapsed: TimeInterval) {
+    private mutating func compare(
+        view: simd_double3x3, isTracking: Bool, with compass: Compass?, elapsed: TimeInterval
+    ) {
+        guard isTracking else {
+            // The camera may count its turns from a new direction when it is back.
+            lastView = nil
+            strayed = 0
+            if trial != nil { trial = Trial() }
+            return
+        }
         defer { lastView = view }
         // After a pause it's not known how far the phone turned.
         guard let lastView, let compass, elapsed > 0, elapsed < 0.25 else { return }
-        let turned = Self.angle(lastView.transpose * view)
-        strayed = strayed * exp(-elapsed / Self.strayMemory) + turned - compass.turnRate * elapsed
-        isStray = abs(strayed) > (isStray ? Self.agreeLimit : Self.strayLimit)
+        let felt = compass.turnRate * elapsed
+        let difference = Self.angle(lastView.transpose * view) - felt
+        if trial != nil {
+            trial?.add(felt: felt, difference: difference)
+            if trial?.isPassed == true { (trial, strayed) = (nil, 0) }
+            return
+        }
+        let before = strayed * exp(-elapsed / Self.strayMemory)
+        if abs(before + difference) > Self.strayLimit {
+            // What was shown last went along with the camera's mistake.
+            correction -= before
+            trial = Trial()
+        } else {
+            strayed = before + difference
+        }
+    }
+
+    /// Follows the phone until it has turned a good way with the camera and the gyroscope agreeing. At rest they
+    /// always agree, so that says nothing.
+    private struct Trial {
+        private static let turnNeeded = 20 * Double.pi / 180
+        private static let differenceAllowed = 6 * Double.pi / 180
+
+        private var turned = 0.0
+        private var farthest = (left: 0.0, right: 0.0)
+        private var difference = 0.0
+
+        var isPassed: Bool { farthest.right - farthest.left > Self.turnNeeded }
+
+        mutating func add(felt: Double, difference new: Double) {
+            turned += felt
+            farthest = (min(farthest.left, turned), max(farthest.right, turned))
+            difference += new
+            if abs(difference) > Self.differenceAllowed { self = Trial() }
+        }
     }
 
     /// Lowers all bearings by an angle in radians.

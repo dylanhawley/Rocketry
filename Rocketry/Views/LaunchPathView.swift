@@ -34,9 +34,10 @@ struct LaunchPathView: View {
                 if tracker.manualTurn == 0, tracker.problem == nil {
                     if tracker.needsCalibration {
                         hint("Move your phone in a figure eight to steady the compass.", systemImage: "infinity")
-                    } else if tracker.usesCompassAlone {
+                    } else if tracker.usesCompassAlone, guidance != .inView, guidance != .following {
+                        // With the path in view this is on the flight card, to not cover the path's labels.
                         hint(
-                            "Too little for the camera to see here. The compass alone can be a few degrees off.",
+                            "It's too dark or plain here for the camera to help. The compass alone can be a few degrees off.",
                             systemImage: "location.north.line")
                     }
                 }
@@ -214,7 +215,8 @@ struct LaunchPathView: View {
                     lineUpButton
                     FlightCard(
                         scene: scene, net: launch.net, isFlying: isFlying,
-                        hasPreciseLocation: tracker.hasPreciseLocation, preview: $preview)
+                        hasPreciseLocation: tracker.hasPreciseLocation,
+                        usesCompassAlone: tracker.usesCompassAlone && tracker.manualTurn == 0, preview: $preview)
                 }
             }
         } else {
@@ -518,6 +520,7 @@ private struct FlightCard: View {
     let net: Date
     let isFlying: Bool
     let hasPreciseLocation: Bool
+    let usesCompassAlone: Bool
     @Binding var preview: FlightPreview
 
     var body: some View {
@@ -558,6 +561,9 @@ private struct FlightCard: View {
                 : "Estimated path. It can shift by a few degrees.")
         } else {
             notes.append("This launch's direction isn't known, so only the pad is shown.")
+        }
+        if usesCompassAlone {
+            notes.append("It's too dark or plain here for the camera to help, so this goes by the compass alone.")
         }
         // Being off by a few miles makes little difference from far away.
         if !hasPreciseLocation, scene.padDistance < 100_000 {

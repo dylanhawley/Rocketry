@@ -1307,6 +1307,40 @@ final class FlightPathTests: XCTestCase {
         XCTAssertEqual(error, 0, accuracy: 4)
     }
 
+    func testNoticesSlowTurnsThatTheCameraMisses() throws {
+        var phone = TurningPhone()
+        phone.turn(by: 0, seconds: 5, isTracking: true)
+        phone.stuckBearing = phone.bearing
+        phone.turn(by: 60, seconds: 20, isTracking: true)
+        XCTAssertTrue(phone.orientation.usesCompassAlone)
+        XCTAssertLessThan(phone.largestError, 16)
+    }
+
+    func testStuckCameraDoesNotUndoWhatWasLinedUpByHand() throws {
+        var phone = TurningPhone()
+        phone.turn(by: 0, seconds: 5, isTracking: true)
+        phone.stuckBearing = phone.bearing
+        for _ in 0..<4 {
+            phone.turn(by: 90, seconds: 3, isTracking: true, keepsNorth: true)
+            let error = try XCTUnwrap(phone.turn(by: 0, seconds: 20, isTracking: true, keepsNorth: true))
+            XCTAssertEqual(error, 0, accuracy: 1.5)
+        }
+        XCTAssertTrue(phone.orientation.usesCompassAlone, "Resting doesn't show that the camera works")
+    }
+
+    func testBelievesTheCameraOnceItFollowsTurnsAgain() throws {
+        var phone = TurningPhone()
+        phone.turn(by: 0, seconds: 5, isTracking: true)
+        phone.stuckBearing = phone.bearing
+        phone.turn(by: 90, seconds: 3, isTracking: true)
+        XCTAssertTrue(phone.orientation.usesCompassAlone)
+        phone.cameraNorth += phone.bearing - (phone.stuckBearing ?? 0)
+        phone.stuckBearing = nil
+        phone.turn(by: 40, seconds: 3, isTracking: true)
+        XCTAssertFalse(phone.orientation.usesCompassAlone)
+        XCTAssertLessThan(phone.largestStep, 0.2)
+    }
+
     func testGoesBetweenCameraAndCompassWithoutAJump() throws {
         var phone = TurningPhone()
         phone.turn(by: 60, seconds: 20, isTracking: true)
