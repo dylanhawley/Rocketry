@@ -31,7 +31,15 @@ struct LaunchPathView: View {
             VStack(spacing: 14) {
                 topBar.padding(.horizontal, 18)
                 if let scene { TapeLayer(tracker: tracker, target: scene.markerBearing) }
-                if tracker.needsCalibration, tracker.manualTurn == 0, tracker.problem == nil { calibrationHint }
+                if tracker.manualTurn == 0, tracker.problem == nil {
+                    if tracker.needsCalibration {
+                        hint("Move your phone in a figure eight to steady the compass.", systemImage: "infinity")
+                    } else if tracker.usesCompassAlone {
+                        hint(
+                            "Too little for the camera to see here. The compass alone can be a few degrees off.",
+                            systemImage: "location.north.line")
+                    }
+                }
                 Spacer(minLength: 0)
                 bottom.padding(.horizontal, 18)
             }
@@ -167,8 +175,8 @@ struct LaunchPathView: View {
         return sign + MissionClock.text(from: date, to: launch.net)
     }
 
-    private var calibrationHint: some View {
-        Label("Move your phone in a figure eight to steady the compass.", systemImage: "infinity")
+    private func hint(_ text: LocalizedStringKey, systemImage: String) -> some View {
+        Label(text, systemImage: systemImage)
             .font(.footnote)
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
