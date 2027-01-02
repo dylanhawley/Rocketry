@@ -11,9 +11,8 @@ import SwiftUI
 
 /// Follows where the phone's camera points in the sky.
 ///
-/// The compass knows north but wavers by several degrees. ARKit follows turns smoothly but doesn't know north.
-/// So this measures the difference between the two over many seconds, and otherwise trusts ARKit. ARKit can
-/// line itself up with north too, but then the picture jumps whenever the compass changes its mind.
+/// ARKit follows turns, and Core Motion has the compass. `SkyOrientation` puts the two together. ARKit can line
+/// itself up with north too, but then the picture jumps whenever the compass changes its mind.
 ///
 /// The user's place is only held in memory while the screen is open.
 @MainActor
@@ -30,6 +29,8 @@ final class SkyTracker: NSObject {
     private(set) var hasPreciseLocation = false
     /// Whether the compass has been unsure for a while. Moving the phone in a figure eight helps it.
     private(set) var needsCalibration = false
+    /// Whether the camera has had nothing to follow for a while, as in the dark, so that only the compass is used.
+    private(set) var usesCompassAlone = false
     private(set) var problem: Problem?
     /// How far the user moved everything to the right by hand, in degrees. The compass is ignored from then on.
     var manualTurn = 0.0 {
@@ -45,9 +46,10 @@ final class SkyTracker: NSObject {
     @ObservationIgnored private let locationManager = CLLocationManager()
     @ObservationIgnored private var isRunning = false
     @ObservationIgnored private var askedForPreciseLocation = false
-    @ObservationIgnored private var north = NorthEstimate()
+    @ObservationIgnored private var orientation = SkyOrientation()
     @ObservationIgnored private var lastFrame: TimeInterval?
     @ObservationIgnored private var lastGoodCompass: TimeInterval?
+    @ObservationIgnored private var lastTracking: TimeInterval?
     /// Where the pretend camera of the Simulator points.
     @ObservationIgnored private var simulatedBearing = 0.0
     @ObservationIgnored private var simulatedPitch = 12.0
@@ -131,9 +133,11 @@ final class SkyTracker: NSObject {
         configuration.isLightEstimationEnabled = false
         session.run(configuration, options: [.resetTracking, .removeExistingAnchors])
         // ARKit counts turns from a new direction now.
-        north = NorthEstimate()
+        orientation = SkyOrientation()
         manualTurn = 0
         lastFrame = nil
+        lastTracking = nil
+        usesCompassAlone = false
         camera = nil
     }
 
@@ -179,56 +183,61 @@ final class SkyTracker: NSObject {
 
     /// - Parameters:
     ///   - view: Turns directions in ARKit's world into directions seen from the upright phone.
+    ///   - isTracking: Whether ARKit can follow turns.
     ///   - focalLength: In pixels of the camera's picture.
     ///   - imageSize: The size of the camera's picture, which lies on its side.
-    private func update(time: TimeInterval, view: simd_double3x3, focalLength: Double, imageSize: CGSize) {
+    private func update(
+        time: TimeInterval, view: simd_double3x3, isTracking: Bool, focalLength: Double, imageSize: CGSize
+    ) {
         guard isRunning, viewSize.width > 0, viewSize.height > 0 else { return }
-        let elapsed = min(max(time - (lastFrame ?? time), 0), 0.1)
+        let elapsed = max(time - (lastFrame ?? time), 0)
         lastFrame = time
 
-        // The camera looks along its negative z axis.
-        let forward = -(view.transpose * SIMD3<Double>(0, 0, 1))
-        learnNorth(cameraYaw: atan2(forward.x, -forward.z), time: time, elapsed: elapsed)
-
-        guard let offset = north.angle else { return }
-        // Something at a bearing in the world is at a smaller angle in ARKit's world, by the offset.
-        let turn = offset - manualTurn * .pi / 180
-        let toSession = simd_double3x3(rows: [
-            SIMD3<Double>(cos(turn), 0, sin(turn)),
-            SIMD3<Double>(0, 1, 0),
-            SIMD3<Double>(-sin(turn), 0, cos(turn))
-        ])
+        let rotation = orientation.update(
+            view: view, isTracking: isTracking, compass: compass(at: time), elapsed: elapsed, keepsNorth: manualTurn != 0)
+        updateCompassAlone(time: time)
+        guard let rotation else { return }
         // The picture fills the screen, so that its sides or its top and bottom are cut off.
         let scale = max(viewSize.width / imageSize.height, viewSize.height / imageSize.width)
-        camera = SkyCamera(rotation: view * toSession, size: viewSize, focalLength: focalLength * scale)
+        camera = SkyCamera(
+            rotation: rotation * SkyOrientation.turn(-manualTurn * .pi / 180), size: viewSize, focalLength: focalLength * scale)
     }
 
-    private func learnNorth(cameraYaw: Double, time: TimeInterval, elapsed: TimeInterval) {
-        guard let motion = self.motion.deviceMotion else { return }
+    /// What Core Motion measured last, if that was about at a camera frame's time.
+    private func compass(at time: TimeInterval) -> SkyOrientation.Compass? {
+        guard let motion = self.motion.deviceMotion else { return nil }
         updateCalibration(motion.magneticField.accuracy, time: time)
-        guard manualTurn == 0, abs(time - motion.timestamp) < 0.2 else { return }
+        guard abs(time - motion.timestamp) < 0.2 else { return nil }
 
         // The axes point north, west and up.
         let q = motion.attitude.quaternion
         let turn = simd_quatd(ix: q.x, iy: q.y, iz: q.z, r: q.w)
-        let up = -SIMD3<Double>(motion.gravity.x, motion.gravity.y, motion.gravity.z)
+        let down = SIMD3<Double>(motion.gravity.x, motion.gravity.y, motion.gravity.z)
         // Core Motion doesn't say in which direction its turn goes. The right one takes up to up.
-        let toWorld = turn.act(up).z > 0.95 ? turn : turn.inverse
-        let forward = toWorld.act(SIMD3<Double>(0, 0, -1))
-        let bearing = atan2(-forward.y, forward.x)
+        let toPhone = turn.act(-down).z > 0.95 ? turn.inverse : turn
+        let (north, west, up) = (SIMD3<Double>(1, 0, 0), SIMD3<Double>(0, 1, 0), SIMD3<Double>(0, 0, 1))
 
-        // Straight up or down has no bearing, and close to that it is not exact.
-        let level = max(1 - forward.z * forward.z - 0.1, 0)
-        // During fast turns the two measurements are not from quite the same moment.
-        let rate = motion.rotationRate
-        let isTurningFast = (rate.x * rate.x + rate.y * rate.y + rate.z * rate.z).squareRoot() > 1.5
+        let rate = SIMD3<Double>(motion.rotationRate.x, motion.rotationRate.y, motion.rotationRate.z)
         let trust: Double = switch motion.magneticField.accuracy {
         case .high: 1
         case .medium: 0.6
         case .low: 0.15
         default: 0.05
         }
-        north.add(bearing - cameraYaw, weight: level * trust * (isTurningFast ? 0.1 : 1) * elapsed)
+        return SkyOrientation.Compass(
+            view: simd_double3x3(columns: (toPhone.act(-west), toPhone.act(up), toPhone.act(-north))),
+            // Seen from above, a turn to the right goes against the direction that Core Motion counts in.
+            turnRate: simd_dot(rate, down),
+            // During fast turns the two measurements are not from quite the same moment.
+            trust: trust * (simd_length(rate) > 1.5 ? 0.1 : 1))
+    }
+
+    private func updateCompassAlone(time: TimeInterval) {
+        if !orientation.usesCompassAlone || lastTracking == nil { lastTracking = time }
+        // ARKit always needs a moment to start, and fast turns can throw it off briefly.
+        let isAlone = time - (lastTracking ?? time) > 3
+        // Setting it on each frame would redraw the views that show it.
+        if isAlone != usesCompassAlone { usesCompassAlone = isAlone }
     }
 
     private func updateCalibration(_ accuracy: CMMagneticFieldCalibrationAccuracy, time: TimeInterval) {
@@ -236,30 +245,6 @@ final class SkyTracker: NSObject {
         let isPoor = time - (lastGoodCompass ?? time) > 3
         // Setting it on each frame would redraw the views that show it.
         if isPoor != needsCalibration { needsCalibration = isPoor }
-    }
-}
-
-/// A running average of the angle between ARKit's and the true bearing, which forgets what is long past.
-private struct NorthEstimate {
-    /// How many seconds of good measurements count.
-    private static let memory = 15.0
-    /// How many are needed for a first answer.
-    private static let enough = 0.15
-
-    /// Angles can't be averaged as numbers, since 359 and 1 degrees are close. Arrows can.
-    private var sum = SIMD2<Double>(0, 0)
-    private var weight = 0.0
-
-    /// In radians, or `nil` if there is not enough to go by yet.
-    var angle: Double? {
-        weight >= Self.enough ? atan2(sum.y, sum.x) : nil
-    }
-
-    mutating func add(_ angle: Double, weight new: Double) {
-        // Poor measurements also make it forget less, so that they don't replace good ones.
-        let kept = exp(-new / Self.memory)
-        sum = sum * kept + SIMD2<Double>(cos(angle), sin(angle)) * new
-        weight = weight * kept + new
     }
 }
 
@@ -275,8 +260,9 @@ extension SkyTracker: ARSessionDelegate {
         let rotation = simd_double3x3(columns: (axis(view.columns.0), axis(view.columns.1), axis(view.columns.2)))
         let focalLength = Double(frame.camera.intrinsics.columns.0.x)
         let imageSize = frame.camera.imageResolution
+        let isTracking = if case .normal = frame.camera.trackingState { true } else { false }
         MainActor.assumeIsolated {
-            update(time: time, view: rotation, focalLength: focalLength, imageSize: imageSize)
+            update(time: time, view: rotation, isTracking: isTracking, focalLength: focalLength, imageSize: imageSize)
         }
     }
 

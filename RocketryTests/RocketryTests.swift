@@ -4,6 +4,7 @@
 //
 
 import CoreLocation
+import simd
 import SwiftData
 import WeatherKit
 import XCTest
@@ -1235,6 +1236,137 @@ final class FlightPathTests: XCTestCase {
         XCTAssertEqual(SkyCamera.turn(from: 10, to: 350), -20, accuracy: 0.001)
         XCTAssertEqual(SkyCamera.turn(from: 90, to: 100), 10, accuracy: 0.001)
         XCTAssertEqual(makeCamera(bearing: 350, pitch: 0).turn(to: 10), 20, accuracy: 0.001)
+    }
+
+    // MARK: Facing
+
+    /// A phone held level while it turns right at a steady rate, with the camera's picture and compass of each frame.
+    private struct TurningPhone {
+        var orientation = SkyOrientation()
+        /// Where the phone really faces, in degrees.
+        var bearing = 100.0
+        /// Where north is in the camera's own world.
+        var cameraNorth = 40.0
+        /// How far off the compass is.
+        var compassError = 0.0
+        /// Where the camera stopped noticing turns, if it has.
+        var stuckBearing: Double?
+        private(set) var largestError = 0.0
+        private(set) var largestStep = 0.0
+        private var lastError: Double?
+
+        private func view(_ bearing: Double) -> simd_double3x3 {
+            SkyCamera(bearing: bearing, pitch: 10, verticalAngle: 60, size: CGSize(width: 390, height: 844)).rotation
+        }
+
+        /// Returns how far off the shown bearing is at the end, or `nil` when none is shown.
+        @discardableResult
+        mutating func turn(by angle: Double, seconds: Double, isTracking: Bool, keepsNorth: Bool = false) -> Double? {
+            let frames = Int(seconds * 60)
+            (largestError, largestStep) = (0, 0)
+            var error: Double?
+            for _ in 0..<frames {
+                bearing += angle / Double(frames)
+                let compass = SkyOrientation.Compass(
+                    view: view(bearing + compassError), turnRate: angle / seconds * .pi / 180, trust: 1)
+                let shown = orientation.update(
+                    view: view((stuckBearing ?? bearing) - cameraNorth), isTracking: isTracking,
+                    compass: compass, elapsed: 1.0 / 60, keepsNorth: keepsNorth)
+                error = shown.map {
+                    let camera = SkyCamera(rotation: $0, size: CGSize(width: 390, height: 844), focalLength: 700)
+                    return SkyCamera.turn(from: bearing, to: camera.bearing)
+                }
+                if let error {
+                    largestError = max(largestError, abs(error))
+                    if let lastError { largestStep = max(largestStep, abs(error - lastError)) }
+                }
+                lastError = error
+            }
+            return error
+        }
+    }
+
+    func testNorthStaysWhenTheCameraFollowsNothing() throws {
+        var phone = TurningPhone()
+        phone.stuckBearing = phone.bearing
+        let error = try XCTUnwrap(phone.turn(by: 0, seconds: 1, isTracking: false), "The compass is enough")
+        XCTAssertEqual(error, 0, accuracy: 0.1)
+        phone.turn(by: 300, seconds: 8, isTracking: false)
+        XCTAssertLessThan(phone.largestError, 0.1)
+        XCTAssertTrue(phone.orientation.usesCompassAlone)
+    }
+
+    func testNoticesThatTheCameraIsStuckWhenItSaysOtherwise() throws {
+        var phone = TurningPhone()
+        phone.turn(by: 0, seconds: 5, isTracking: true)
+        XCTAssertFalse(phone.orientation.usesCompassAlone)
+        phone.stuckBearing = phone.bearing
+        let error = try XCTUnwrap(phone.turn(by: 180, seconds: 6, isTracking: true))
+        XCTAssertTrue(phone.orientation.usesCompassAlone)
+        XCTAssertLessThan(phone.largestError, 16)
+        XCTAssertEqual(error, 0, accuracy: 4)
+    }
+
+    func testNoticesSlowTurnsThatTheCameraMisses() throws {
+        var phone = TurningPhone()
+        phone.turn(by: 0, seconds: 5, isTracking: true)
+        phone.stuckBearing = phone.bearing
+        phone.turn(by: 60, seconds: 20, isTracking: true)
+        XCTAssertTrue(phone.orientation.usesCompassAlone)
+        XCTAssertLessThan(phone.largestError, 16)
+    }
+
+    func testStuckCameraDoesNotUndoWhatWasLinedUpByHand() throws {
+        var phone = TurningPhone()
+        phone.turn(by: 0, seconds: 5, isTracking: true)
+        phone.stuckBearing = phone.bearing
+        for _ in 0..<4 {
+            phone.turn(by: 90, seconds: 3, isTracking: true, keepsNorth: true)
+            let error = try XCTUnwrap(phone.turn(by: 0, seconds: 20, isTracking: true, keepsNorth: true))
+            XCTAssertEqual(error, 0, accuracy: 1.5)
+        }
+        XCTAssertTrue(phone.orientation.usesCompassAlone, "Resting doesn't show that the camera works")
+    }
+
+    func testBelievesTheCameraOnceItFollowsTurnsAgain() throws {
+        var phone = TurningPhone()
+        phone.turn(by: 0, seconds: 5, isTracking: true)
+        phone.stuckBearing = phone.bearing
+        phone.turn(by: 90, seconds: 3, isTracking: true)
+        XCTAssertTrue(phone.orientation.usesCompassAlone)
+        phone.cameraNorth += phone.bearing - (phone.stuckBearing ?? 0)
+        phone.stuckBearing = nil
+        phone.turn(by: 40, seconds: 3, isTracking: true)
+        XCTAssertFalse(phone.orientation.usesCompassAlone)
+        XCTAssertLessThan(phone.largestStep, 0.2)
+    }
+
+    func testGoesBetweenCameraAndCompassWithoutAJump() throws {
+        var phone = TurningPhone()
+        phone.turn(by: 60, seconds: 20, isTracking: true)
+        XCTAssertLessThan(phone.largestError, 0.1)
+        // The compass now says something else than it did.
+        phone.compassError = 10
+        phone.turn(by: 0, seconds: 0.1, isTracking: true)
+        phone.turn(by: 30, seconds: 12, isTracking: false)
+        XCTAssertLessThan(phone.largestStep, 0.2)
+        // The camera starts again from another direction.
+        phone.cameraNorth = 200
+        phone.turn(by: 0, seconds: 1, isTracking: false)
+        let error = try XCTUnwrap(phone.turn(by: 45, seconds: 5, isTracking: true))
+        XCTAssertLessThan(phone.largestStep, 0.2)
+        XCTAssertEqual(error, 10, accuracy: 1)
+        phone.turn(by: 0, seconds: 4, isTracking: true)
+        XCTAssertFalse(phone.orientation.usesCompassAlone)
+    }
+
+    func testKeepsWhatWasLinedUpByHand() throws {
+        var phone = TurningPhone()
+        phone.turn(by: 20, seconds: 5, isTracking: true)
+        phone.compassError = 10
+        phone.turn(by: 20, seconds: 0.5, isTracking: true, keepsNorth: true)
+        phone.turn(by: 90, seconds: 10, isTracking: false, keepsNorth: true)
+        XCTAssertLessThan(phone.largestError, 0.1)
     }
 
     // MARK: Viewing spots
